@@ -1,8 +1,8 @@
-from flask import Blueprint
+from flask import Blueprint, render_template
 
 main = Blueprint("main", __name__)
 
+
 @main.route("/")
 def home():
-
-    return "<h1>Welcome to Resume ATS Analyzer!</h1>"
+    return render_template("upload.html")
