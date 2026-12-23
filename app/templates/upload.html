@@ -9,6 +9,9 @@
 </head>
 
 <body>
+
+    <h1>Resume ATS Analyzer</h1>
+    
     {% if error %}
         <p style="color: red;">{{ error }}</p>
     {% endif %}
@@ -17,7 +20,8 @@
         <p style="color: green;">{{ success }}</p>
     {% endif %}
 
-    <h1>Resume ATS Analyzer</h1>
+
+
 
     <p>
         Analyze your resume against a job description
@@ -60,6 +64,17 @@
         <button type="submit">Analyze Resume</button>
 
     </form>
+    
+
+    {% if extracted_text %}
+        <hr>
+
+        <h2>Extracted Resume Text</h2>
+
+        <div>
+            <pre>{{ extracted_text }}</pre>
+        </div>
+    {% endif %}
 
 </body>
 
