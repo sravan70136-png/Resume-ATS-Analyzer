@@ -129,6 +129,68 @@
     {% endif %}
 {% endif %}
 
+{% if content_analysis is defined %}
+
+    <hr>
+
+    <h2>Resume Content Quality Analysis</h2>
+
+    <h3>Weak Phrases</h3>
+
+    {% if content_analysis.weak_phrases %}
+        {% for phrase in content_analysis.weak_phrases %}
+            <p>⚠ {{ phrase }}</p>
+        {% endfor %}
+    {% else %}
+        <p>No predefined weak phrases detected.</p>
+    {% endif %}
+
+
+    <h3>Bullet Points Without Measurable Results</h3>
+
+    {% if content_analysis.missing_metrics %}
+        {% for bullet in content_analysis.missing_metrics %}
+            <p>⚠ {{ bullet }}</p>
+        {% endfor %}
+    {% else %}
+        <p>All detected bullet points contain measurable indicators.</p>
+    {% endif %}
+
+
+    <h3>Long Bullet Points</h3>
+
+    {% if content_analysis.long_bullets %}
+        {% for bullet in content_analysis.long_bullets %}
+            <p>⚠ {{ bullet }}</p>
+        {% endfor %}
+    {% else %}
+        <p>No excessively long bullet points detected.</p>
+    {% endif %}
+
+
+    <h3>Repeated Words</h3>
+
+    {% if content_analysis.repeated_words %}
+        {% for word, frequency in content_analysis.repeated_words.items() %}
+            <p>⚠ {{ word }} — {{ frequency }} occurrences</p>
+        {% endfor %}
+    {% else %}
+        <p>No frequently repeated words detected.</p>
+    {% endif %}
+
+
+    <h3>First-Person Pronouns</h3>
+
+    {% if content_analysis.first_person_pronouns %}
+        {% for pronoun in content_analysis.first_person_pronouns %}
+            <p>⚠ {{ pronoun }}</p>
+        {% endfor %}
+    {% else %}
+        <p>No first-person pronouns detected.</p>
+    {% endif %}
+
+{% endif %}
+
 </body>
 
 </html>

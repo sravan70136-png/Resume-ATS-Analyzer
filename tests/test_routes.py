@@ -128,3 +128,47 @@ def test_result_can_only_be_viewed_once(client, monkeypatch):
     second_response = client.get(result_url)
 
     assert b"Resume analysis completed successfully!" not in second_response.data
+
+def test_content_analysis_displayed_in_results(client, monkeypatch):
+
+    resume_text = """
+    Python Developer
+
+    I am responsible for developing Python applications.
+
+    - Worked on Python development projects.
+    - Developed Python applications using Flask.
+    - Improved application performance by 25%.
+    - Python Python Python Python developer.
+    - Developed applications using Python, Flask, Django,
+      SQL, AWS, Git, and other technologies while working
+      with multiple teams to maintain and improve software
+      applications across different business requirements.
+    """
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        lambda file: resume_text
+    )
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (BytesIO(b"fake pdf content"), "resume.pdf"),
+            "job_description": "Python Flask SQL AWS"
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True
+    )
+
+    assert response.status_code == 200
+
+    assert b"Resume Content Quality Analysis" in response.data
+    assert b"Weak Phrases" in response.data
+    assert b"Bullet Points Without Measurable Results" in response.data
+    assert b"Long Bullet Points" in response.data
+    assert b"Repeated Words" in response.data
+    assert b"First-Person Pronouns" in response.data
+
+    assert b"responsible for" in response.data
+    assert b"python" in response.data
