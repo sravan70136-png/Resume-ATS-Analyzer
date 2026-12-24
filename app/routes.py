@@ -3,12 +3,17 @@ from uuid import uuid4
 
 from app.parsers.pdf_parser import extract_text_from_pdf
 from app.parsers.docx_parser import extract_text_from_docx
+
 from app.analyzers.sections import detect_sections
+from app.analyzers.keywords import (
+    extract_job_keywords,
+    match_keywords
+)
 
 
 main = Blueprint("main", __name__)
 
-# Temporary in-memory storage for extracted resume text
+# Temporary in-memory storage for analysis results
 results = {}
 
 
@@ -75,16 +80,29 @@ def home():
                 "upload.html",
                 error="No readable text was found in the resume. Scanned PDFs may require OCR."
             )
+
         # Detect resume sections
         detected_sections = detect_sections(extracted_text)
+
+        # Extract keywords from the job description
+        job_keywords = extract_job_keywords(job_description)
+
+        # Match job description keywords against resume text
+        keyword_analysis = match_keywords(
+            job_keywords,
+            extracted_text
+        )
 
         # Generate a unique result ID
         result_id = str(uuid4())
 
-        # Temporarily store the extracted text
+        # Temporarily store the analysis results
         results[result_id] = {
             "extracted_text": extracted_text,
             "detected_sections": detected_sections,
+            "job_keywords": job_keywords,
+            "matched_keywords": keyword_analysis["matched_keywords"],
+            "missing_keywords": keyword_analysis["missing_keywords"]
         }
 
         # Redirect to the results page
@@ -106,10 +124,16 @@ def show_result(result_id):
     # Retrieve individual result values
     extracted_text = result["extracted_text"]
     detected_sections = result["detected_sections"]
+    job_keywords = result["job_keywords"]
+    matched_keywords = result["matched_keywords"]
+    missing_keywords = result["missing_keywords"]
 
     return render_template(
-    "upload.html",
-    success="Resume text extracted successfully!",
-    extracted_text=extracted_text,
-    detected_sections=detected_sections
-)
+        "upload.html",
+        success="Resume analysis completed successfully!",
+        extracted_text=extracted_text,
+        detected_sections=detected_sections,
+        job_keywords=job_keywords,
+        matched_keywords=matched_keywords,
+        missing_keywords=missing_keywords
+    )

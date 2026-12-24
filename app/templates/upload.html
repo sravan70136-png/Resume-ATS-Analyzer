@@ -92,6 +92,43 @@
 
     {% endif %}
 
+    {% if job_keywords %}
+    <hr>
+    <h2>Job Description Keywords</h2>
+
+    {% for keyword, frequency in job_keywords.items() %}
+        <p>{{ keyword }} — Mentioned {{ frequency }} time(s)</p>
+    {% endfor %}
+{% endif %}
+
+
+{% if matched_keywords is not none and matched_keywords is defined %}
+    <hr>
+    <h2>Matched Keywords</h2>
+
+    {% if matched_keywords %}
+        {% for keyword, frequency in matched_keywords.items() %}
+            <p>✓ {{ keyword }} — {{ frequency }} time(s) in job description</p>
+        {% endfor %}
+    {% else %}
+        <p>No matching keywords were found.</p>
+    {% endif %}
+{% endif %}
+
+
+{% if missing_keywords is not none and missing_keywords is defined %}
+    <hr>
+    <h2>Missing Keywords</h2>
+
+    {% if missing_keywords %}
+        {% for keyword, frequency in missing_keywords.items() %}
+            <p>✗ {{ keyword }} — {{ frequency }} time(s) in job description</p>
+        {% endfor %}
+    {% else %}
+        <p>Great! All identified job description keywords were found in your resume.</p>
+    {% endif %}
+{% endif %}
+
 </body>
 
 </html>
