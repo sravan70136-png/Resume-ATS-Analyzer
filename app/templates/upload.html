@@ -191,6 +191,58 @@
 
 {% endif %}
 
+{% if formatting_analysis is defined %}
+
+    <hr>
+
+    <h2>ATS Formatting Analysis</h2>
+
+    <h3>Missing Resume Sections</h3>
+
+    {% if formatting_analysis.missing_sections %}
+        {% for section in formatting_analysis.missing_sections %}
+            <p>⚠ {{ section.replace('_', ' ') | title }}</p>
+        {% endfor %}
+    {% else %}
+        <p>All recognized standard resume sections are present.</p>
+    {% endif %}
+
+
+    <h3>Contact Information</h3>
+
+    {% if formatting_analysis.missing_contact_information %}
+        {% for item in formatting_analysis.missing_contact_information %}
+            <p>⚠ Missing {{ item }}</p>
+        {% endfor %}
+    {% else %}
+        <p>Email and phone number detected.</p>
+    {% endif %}
+
+
+    <h3>Unusual Characters</h3>
+
+    {% if formatting_analysis.unusual_characters %}
+        {% for character in formatting_analysis.unusual_characters %}
+            <p>⚠ {{ character }}</p>
+        {% endfor %}
+    {% else %}
+        <p>No unusual characters detected.</p>
+    {% endif %}
+
+
+    <h3>Resume Length</h3>
+
+    <p>Word Count: {{ formatting_analysis.word_count }}</p>
+
+    <p>{{ formatting_analysis.length_feedback }}</p>
+
+
+    <h3>Heading Structure</h3>
+
+    <p>{{ formatting_analysis.heading_feedback }}</p>
+
+{% endif %}
+
 </body>
 
 </html>

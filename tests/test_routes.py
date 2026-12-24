@@ -172,3 +172,48 @@ def test_content_analysis_displayed_in_results(client, monkeypatch):
 
     assert b"responsible for" in response.data
     assert b"python" in response.data
+
+def test_formatting_analysis_displayed_in_results(client, monkeypatch):
+
+    resume_text = """
+    Python Developer ★
+
+    Professional Summary
+
+    Experienced Python developer with Flask knowledge.
+
+    Skills
+    Python, Flask, SQL
+
+    Projects
+    Developed web applications.
+
+    """
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        lambda file: resume_text
+    )
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (BytesIO(b"fake pdf content"), "resume.pdf"),
+            "job_description": "Python Flask SQL AWS"
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True
+    )
+
+    assert response.status_code == 200
+
+    assert b"ATS Formatting Analysis" in response.data
+    assert b"Missing Resume Sections" in response.data
+    assert b"Contact Information" in response.data
+    assert b"Unusual Characters" in response.data
+    assert b"Resume Length" in response.data
+    assert b"Heading Structure" in response.data
+
+    assert "★".encode("utf-8") in response.data
+    assert b"email" in response.data
+    assert b"phone" in response.data

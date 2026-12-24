@@ -4,6 +4,7 @@ from uuid import uuid4
 from app.parsers.pdf_parser import extract_text_from_pdf
 from app.parsers.docx_parser import extract_text_from_docx
 from app.analyzers.content import analyze_content
+from app.analyzers.formatting import analyze_formatting
 
 from app.analyzers.sections import detect_sections
 from app.analyzers.keywords import (
@@ -88,6 +89,9 @@ def home():
         # Analyze resume content quality
         content_analysis = analyze_content(extracted_text)
 
+        # Analyze resume formatting and ATS readability
+        formatting_analysis = analyze_formatting(extracted_text)
+
         # Extract keywords from the job description
         job_keywords = extract_job_keywords(job_description)
 
@@ -107,7 +111,8 @@ def home():
             "job_keywords": job_keywords,
             "matched_keywords": keyword_analysis["matched_keywords"],
             "missing_keywords": keyword_analysis["missing_keywords"],
-            "content_analysis": content_analysis
+            "content_analysis": content_analysis,
+            "formatting_analysis": formatting_analysis
         }
 
         # Redirect to the results page
@@ -133,6 +138,7 @@ def show_result(result_id):
     matched_keywords = result["matched_keywords"]
     missing_keywords = result["missing_keywords"]
     content_analysis = result["content_analysis"]
+    formatting_analysis = result["formatting_analysis"]
 
     return render_template(
         "upload.html",
@@ -142,5 +148,6 @@ def show_result(result_id):
         job_keywords=job_keywords,
         matched_keywords=matched_keywords,
         missing_keywords=missing_keywords,
-        content_analysis=content_analysis
+        content_analysis=content_analysis,
+        formatting_analysis=formatting_analysis
     )
