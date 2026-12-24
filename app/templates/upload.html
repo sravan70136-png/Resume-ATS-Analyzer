@@ -76,6 +76,22 @@
         </div>
     {% endif %}
 
+    {% if detected_sections %}
+
+    <hr>
+
+    <h2>Detected Resume Sections</h2>
+
+    {% for section_name, section_content in detected_sections.items() %}
+
+        <h3>{{ section_name.replace('_', ' ') | title }}</h3>
+
+        <pre>{{ section_content }}</pre>
+
+    {% endfor %}
+
+    {% endif %}
+
 </body>
 
 </html>

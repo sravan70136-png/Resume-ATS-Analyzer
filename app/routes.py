@@ -3,6 +3,7 @@ from uuid import uuid4
 
 from app.parsers.pdf_parser import extract_text_from_pdf
 from app.parsers.docx_parser import extract_text_from_docx
+from app.analyzers.sections import detect_sections
 
 
 main = Blueprint("main", __name__)
@@ -74,12 +75,17 @@ def home():
                 "upload.html",
                 error="No readable text was found in the resume. Scanned PDFs may require OCR."
             )
+        # Detect resume sections
+        detected_sections = detect_sections(extracted_text)
 
         # Generate a unique result ID
         result_id = str(uuid4())
 
         # Temporarily store the extracted text
-        results[result_id] = extracted_text
+        results[result_id] = {
+            "extracted_text": extracted_text,
+            "detected_sections": detected_sections,
+        }
 
         # Redirect to the results page
         return redirect(url_for("main.show_result", result_id=result_id))
@@ -91,14 +97,19 @@ def home():
 def show_result(result_id):
 
     # Retrieve and remove the temporary result
-    extracted_text = results.pop(result_id, None)
+    result = results.pop(result_id, None)
 
     # If the result does not exist, show the clean upload page
-    if extracted_text is None:
+    if result is None:
         return render_template("upload.html")
 
+    # Retrieve individual result values
+    extracted_text = result["extracted_text"]
+    detected_sections = result["detected_sections"]
+
     return render_template(
-        "upload.html",
-        success="Resume text extracted successfully!",
-        extracted_text=extracted_text
-    )
+    "upload.html",
+    success="Resume text extracted successfully!",
+    extracted_text=extracted_text,
+    detected_sections=detected_sections
+)
