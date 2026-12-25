@@ -11,8 +11,15 @@ WEAK_PHRASES = [
     "tasked with",
     "duties included",
     "assisted in",
+    "participated in",
+    "was responsible for",
+    "in charge of",
+    "worked with",
+    "dealt with",
+    "handled tasks",
+    "made improvements to",
+    "was involved in",
 ]
-
 
 # Common words excluded from repeated-word analysis
 STOP_WORDS = {
@@ -24,10 +31,20 @@ STOP_WORDS = {
     "their", "they", "them", "which",
 }
 
+# Common technical terms excluded from repeated-word warnings
+TECHNICAL_TERMS = {
+    "python", "java", "javascript", "html", "css",
+    "flask", "django", "fastapi", "react", "angular",
+    "sql", "mysql", "postgresql", "mongodb", "sqlite",
+    "pandas", "numpy", "tensorflow", "pytorch",
+    "docker", "kubernetes", "aws", "azure",
+    "git", "github", "linux", "api",
+}
 
-# First-person pronouns
+
 FIRST_PERSON_PRONOUNS = {
-    "i", "me", "my", "mine", "we", "us", "our", "ours"
+    "i", "me", "my", "mine", "myself",
+    "we", "us", "our", "ours", "ourselves"
 }
 
 
@@ -74,10 +91,29 @@ def analyze_content(resume_text):
         if re.match(r"^\s*[-*•]\s+", line)
     ]
 
+    metric_pattern = re.compile(
+    r"""
+    \d+(?:[,.]\d+)*
+    \s*
+    (?:
+        %|percent|percentage|
+        years?|months?|weeks?|days?|
+        hours?|minutes?|seconds?|
+        employees?|developers?|
+        clients?|users?|projects?|
+        customers?|teams?|
+        k|m|b
+    )?
+    |
+    [$₹€£]\s*\d+(?:[,.]\d+)*
+    """,
+    re.IGNORECASE | re.VERBOSE
+)
+
     missing_metrics = [
         bullet
         for bullet in bullet_points
-        if not re.search(r"\d+%?|\$|₹|€|£", bullet)
+        if not metric_pattern.search(bullet)
     ]
 
     # 3. Identify excessively long bullet points
@@ -94,6 +130,7 @@ def analyze_content(resume_text):
         word
         for word in words
         if word not in STOP_WORDS
+        and word not in TECHNICAL_TERMS
     ]
 
     word_frequency = Counter(meaningful_words)

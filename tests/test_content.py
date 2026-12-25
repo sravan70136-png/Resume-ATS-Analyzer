@@ -50,11 +50,11 @@ def test_detect_long_bullets():
 
 def test_detect_repeated_words():
 
-    text = "Python Python Python Python developer"
+    text = "managed managed managed managed developer"
 
     result = analyze_content(text)
 
-    assert result["repeated_words"]["python"] == 4
+    assert result["repeated_words"]["managed"] == 4
 
 
 def test_detect_first_person_pronouns():
@@ -74,3 +74,66 @@ def test_ignore_common_words_in_repeated_word_analysis():
     result = analyze_content(text)
 
     assert "the" not in result["repeated_words"]
+
+def test_additional_weak_phrases():
+    test_cases = [
+        "Participated in software development.",
+        "In charge of database management.",
+        "Worked with Python and Flask.",
+        "Dealt with customer issues.",
+        "Handled tasks related to testing.",
+        "Made improvements to application performance.",
+    ]
+
+    for resume_text in test_cases:
+        result = analyze_content(resume_text)
+        assert result["weak_phrases"]
+
+
+def test_weak_phrase_detection_is_case_insensitive():
+    result = analyze_content(
+        "RESPONSIBLE FOR developing applications."
+    )
+
+    assert "responsible for" in result["weak_phrases"]
+
+def test_missing_metrics_recognizes_measurement_formats():
+    resume_text = """
+    - Increased performance by 25%.
+    - Managed a team of 12 developers.
+    - Reduced processing time by 3 hours.
+    - Saved ₹50,000 annually.
+    """
+
+    result = analyze_content(resume_text)
+
+    assert result["missing_metrics"] == []
+
+
+def test_missing_metrics_detects_bullets_without_numbers():
+    resume_text = """
+    - Developed web applications using Flask.
+    - Improved database performance.
+    """
+
+    result = analyze_content(resume_text)
+
+    assert len(result["missing_metrics"]) == 2
+
+def test_repeated_technical_skills_are_not_flagged():
+    resume_text = """
+    Python developer with Python experience.
+    Built Python applications using Python and Flask.
+    """
+
+    result = analyze_content(resume_text)
+
+    assert "python" not in result["repeated_words"]
+
+def test_detect_additional_first_person_pronouns():
+    result = analyze_content(
+        "I completed the project myself and we improved our processes ourselves."
+    )
+
+    assert "myself" in result["first_person_pronouns"]
+    assert "ourselves" in result["first_person_pronouns"]
