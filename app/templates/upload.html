@@ -243,6 +243,44 @@
 
 {% endif %}
 
+{% if ats_score is defined %}
+
+    <hr>
+
+    <h2>Overall ATS Compatibility Score</h2>
+
+    <h1>{{ ats_score.overall_score }}%</h1>
+
+    <h3>Score Breakdown</h3>
+
+    <table border="1" cellpadding="10">
+
+        <tr>
+            <th>Category</th>
+            <th>Score</th>
+            <th>Weight</th>
+        </tr>
+
+        {% for category, score in ats_score.category_scores.items() %}
+
+            <tr>
+                <td>
+                    {{ category.replace('_', ' ') | title }}
+                </td>
+
+                <td>{{ score }}%</td>
+
+                <td>
+                    {{ ats_score.scoring_weights[category] }}%
+                </td>
+            </tr>
+
+        {% endfor %}
+
+    </table>
+
+{% endif %}
+
 </body>
 
 </html>

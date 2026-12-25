@@ -217,3 +217,64 @@ def test_formatting_analysis_displayed_in_results(client, monkeypatch):
     assert "★".encode("utf-8") in response.data
     assert b"email" in response.data
     assert b"phone" in response.data
+
+def test_ats_score_displayed_in_results(client, monkeypatch):
+
+    resume_text = """
+    Python Developer
+
+    Email: arjun@example.com
+    Phone: 9876543210
+    LinkedIn: https://linkedin.com/in/arjun
+
+    Professional Summary
+    Experienced Python developer.
+
+    Skills
+    Python, Flask, SQL, AWS
+
+    Experience
+    Developed web applications using Python and Flask.
+
+    Education
+    Bachelor's degree in Computer Science.
+
+    Projects
+    Built a web application using Flask.
+
+    Certifications
+    Python Developer Certification.
+    """
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        lambda file: resume_text
+    )
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (BytesIO(b"fake pdf content"), "resume.pdf"),
+            "job_description": "Python Flask SQL AWS"
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True
+    )
+
+    assert response.status_code == 200
+
+    # Verify overall ATS score
+    assert b"Overall ATS Compatibility Score" in response.data
+
+    # Verify score breakdown
+    assert b"Score Breakdown" in response.data
+
+    # Verify all five scoring categories
+    assert b"Keyword Matching" in response.data
+    assert b"Section Completeness" in response.data
+    assert b"Ats Formatting" in response.data
+    assert b"Content Quality" in response.data
+    assert b"Contact Information" in response.data
+
+    # Verify percentage symbol is displayed
+    assert b"%" in response.data

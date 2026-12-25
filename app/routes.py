@@ -5,6 +5,7 @@ from app.parsers.pdf_parser import extract_text_from_pdf
 from app.parsers.docx_parser import extract_text_from_docx
 from app.analyzers.content import analyze_content
 from app.analyzers.formatting import analyze_formatting
+from app.scoring import calculate_ats_score
 
 from app.analyzers.sections import detect_sections
 from app.analyzers.keywords import (
@@ -86,20 +87,32 @@ def home():
         # Detect resume sections
         detected_sections = detect_sections(extracted_text)
 
+        # Extract keywords from the job description
+        job_keywords = extract_job_keywords(job_description)
+        
+        # Match job description keywords against resume text
+        keyword_analysis = match_keywords(
+            job_keywords,
+            extracted_text
+        )
+
         # Analyze resume content quality
         content_analysis = analyze_content(extracted_text)
 
         # Analyze resume formatting and ATS readability
         formatting_analysis = analyze_formatting(extracted_text)
 
-        # Extract keywords from the job description
-        job_keywords = extract_job_keywords(job_description)
-
-        # Match job description keywords against resume text
-        keyword_analysis = match_keywords(
-            job_keywords,
-            extracted_text
+        # Calculate overall ATS compatibility score
+        ats_score = calculate_ats_score(
+            job_keywords=job_keywords,
+            matched_keywords=keyword_analysis["matched_keywords"],
+            detected_sections=detected_sections,
+            formatting_analysis=formatting_analysis,
+            content_analysis=content_analysis,
+            resume_text=extracted_text,
         )
+
+        
 
         # Generate a unique result ID
         result_id = str(uuid4())
@@ -112,7 +125,8 @@ def home():
             "matched_keywords": keyword_analysis["matched_keywords"],
             "missing_keywords": keyword_analysis["missing_keywords"],
             "content_analysis": content_analysis,
-            "formatting_analysis": formatting_analysis
+            "formatting_analysis": formatting_analysis,
+            "ats_score": ats_score,
         }
 
         # Redirect to the results page
@@ -139,6 +153,7 @@ def show_result(result_id):
     missing_keywords = result["missing_keywords"]
     content_analysis = result["content_analysis"]
     formatting_analysis = result["formatting_analysis"]
+    ats_score = result["ats_score"]
 
     return render_template(
         "upload.html",
@@ -149,5 +164,6 @@ def show_result(result_id):
         matched_keywords=matched_keywords,
         missing_keywords=missing_keywords,
         content_analysis=content_analysis,
-        formatting_analysis=formatting_analysis
+        formatting_analysis=formatting_analysis,
+        ats_score=ats_score
     )
