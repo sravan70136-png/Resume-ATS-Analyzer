@@ -256,3 +256,32 @@ def test_keyword_does_not_match_unrelated_word():
 
     assert result["matched_keywords"] == {}
     assert result["missing_keywords"] == {"python": 1}
+
+def test_plural_keyword_matching():
+
+    test_cases = [
+        ("pandas", "panda"),
+        ("developer", "developers"),
+        ("database", "databases"),
+        ("skill", "skills"),
+    ]
+
+    for keyword, resume_word in test_cases:
+
+        result = match_keywords(
+            {keyword: 1},
+            f"Experienced in {resume_word}."
+        )
+
+        assert keyword in result["matched_keywords"]
+
+
+def test_unrelated_word_is_not_matched_by_plural_normalization():
+
+    result = match_keywords(
+        {"manage": 1},
+        "Experience in management."
+    )
+
+    assert result["matched_keywords"] == {}
+    assert result["missing_keywords"] == {"manage": 1}

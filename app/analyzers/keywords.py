@@ -43,6 +43,27 @@ def get_skill_variants(skill):
 
     return [skill] + SKILL_SYNONYMS.get(skill, [])
 
+def normalize_word(word):
+    """
+    Normalize common plural forms into singular forms.
+
+    This is a lightweight rule-based approach.
+    """
+
+    if len(word) <= 3:
+        return word
+
+    if word.endswith("ies") and len(word) > 4:
+        return word[:-3] + "y"
+
+    if word.endswith(("sses", "shes", "ches", "xes", "zes")):
+        return word[:-2]
+
+    if word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        return word[:-1]
+
+    return word
+
 
 def create_term_pattern(term):
     """Create a pattern that supports spaces and hyphens."""
@@ -88,15 +109,11 @@ def prepare_resume_candidates(resume_text, keyword):
     """
     Prepare suitable resume candidates for fuzzy matching.
 
-    Single-word keywords are compared only against words
-    with a maximum length difference of one character.
-
-    Multiword keywords are compared against phrases
-    containing the same number of words.
+    Supports common singular and plural variations.
     """
 
     resume_words = re.findall(
-        r"[a-z0-9+#.]+",
+        r"[a-z0-9+#]+(?:\.[a-z0-9+#]+)*",
         resume_text
     )
 
@@ -107,11 +124,19 @@ def prepare_resume_candidates(resume_text, keyword):
 
         keyword_length = len(keyword)
 
-        candidates = [
-            word
-            for word in resume_words
-            if abs(len(word) - keyword_length) <= 1
-        ]
+        candidates = []
+
+        for word in resume_words:
+
+            # Include original word
+            if abs(len(word) - keyword_length) <= 2:
+                candidates.append(word)
+
+            # Include normalized word variation
+            normalized_word = normalize_word(word)
+
+            if normalized_word != word:
+                candidates.append(normalized_word)
 
         return candidates
 
@@ -218,9 +243,16 @@ def match_keywords(job_keywords, resume_text, threshold=85):
         # Step 3: Perform controlled fuzzy matching
         if candidates:
 
+            normalized_candidates = [
+                normalize_word(candidate)
+                if " " not in candidate
+                else candidate
+                for candidate in candidates
+            ]
+
             match = process.extractOne(
                 normalized_keyword,
-                candidates,
+                normalized_candidates,
                 scorer=fuzz.ratio,
                 score_cutoff=threshold
             )
