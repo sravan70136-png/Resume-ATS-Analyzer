@@ -40,30 +40,39 @@ SKILL_SYNONYMS = {
 
 def get_skill_variants(skill):
     """Return the canonical skill and its recognized synonyms."""
+
     return [skill] + SKILL_SYNONYMS.get(skill, [])
 
 
 def create_term_pattern(term):
-    """Create a pattern that supports spaces and hyphens in phrases."""
+    """Create a pattern that supports spaces and hyphens."""
+
     escaped_term = re.escape(term.casefold())
     escaped_term = escaped_term.replace(r"\ ", r"[\s-]+")
+
     return r"(?<!\w)" + escaped_term + r"(?!\w)"
 
 
 def extract_job_keywords(job_description):
     """
     Extract known skills from a job description.
+
     Synonyms are counted under their canonical skill names.
     """
+
     if not job_description or not job_description.strip():
         return {}
 
     normalized_text = job_description.casefold()
+
     keyword_frequency = Counter()
 
     for skill in SKILL_DICTIONARY:
+
         for variant in get_skill_variants(skill):
+
             pattern = create_term_pattern(variant)
+
             matches = re.findall(pattern, normalized_text)
 
             keyword_frequency[skill] += len(matches)
@@ -75,6 +84,55 @@ def extract_job_keywords(job_description):
     }
 
 
+def prepare_resume_candidates(resume_text, keyword):
+    """
+    Prepare suitable resume candidates for fuzzy matching.
+
+    Single-word keywords are compared only against words
+    with a maximum length difference of one character.
+
+    Multiword keywords are compared against phrases
+    containing the same number of words.
+    """
+
+    resume_words = re.findall(
+        r"[a-z0-9+#.]+",
+        resume_text
+    )
+
+    keyword_words = keyword.split()
+
+    # Single-word keyword matching
+    if len(keyword_words) == 1:
+
+        keyword_length = len(keyword)
+
+        candidates = [
+            word
+            for word in resume_words
+            if abs(len(word) - keyword_length) <= 1
+        ]
+
+        return candidates
+
+    # Multiword phrase matching
+    phrase_length = len(keyword_words)
+
+    candidates = []
+
+    for index in range(
+        len(resume_words) - phrase_length + 1
+    ):
+
+        phrase = " ".join(
+            resume_words[index:index + phrase_length]
+        )
+
+        candidates.append(phrase)
+
+    return candidates
+
+
 def match_keywords(job_keywords, resume_text, threshold=85):
     """
     Match job description keywords against resume text.
@@ -83,24 +141,32 @@ def match_keywords(job_keywords, resume_text, threshold=85):
     - Exact keyword matching
     - Recognized synonyms
     - Multiword phrases
-    - Fuzzy matching for minor spelling variations
+    - Controlled fuzzy matching
+    - Protection against unreliable short-keyword matches
     """
+
     matched_keywords = {}
     missing_keywords = {}
 
     if not job_keywords:
+
         return {
             "matched_keywords": {},
             "missing_keywords": {}
         }
 
-    normalized_resume = resume_text.casefold() if resume_text else ""
+    normalized_resume = (
+        resume_text.casefold()
+        if resume_text
+        else ""
+    )
 
-    # Normalize hyphens and repeated whitespace for phrase matching
-    normalized_resume = re.sub(r"[\s-]+", " ", normalized_resume).strip()
-
-    # Prepare resume words for fuzzy matching
-    resume_words = re.findall(r"[a-z0-9+#.]+", normalized_resume)
+    # Normalize hyphens and repeated whitespace
+    normalized_resume = re.sub(
+        r"[\s-]+",
+        " ",
+        normalized_resume
+    ).strip()
 
     for keyword, frequency in job_keywords.items():
 
@@ -108,46 +174,50 @@ def match_keywords(job_keywords, resume_text, threshold=85):
 
         exact_match = False
 
-        # First, check canonical names and synonyms
+        # Step 1: Check canonical names and synonyms
         for variant in variants:
+
             normalized_variant = re.sub(
-                r"[\s-]+", " ", variant.casefold()
+                r"[\s-]+",
+                " ",
+                variant.casefold()
             )
 
-            pattern = create_term_pattern(normalized_variant)
+            pattern = create_term_pattern(
+                normalized_variant
+            )
 
             if re.search(pattern, normalized_resume):
+
                 exact_match = True
                 break
 
         if exact_match:
+
             matched_keywords[keyword] = frequency
             continue
 
-        # Prepare candidate phrases with the same number of words
+        # Step 2: Prepare fuzzy matching candidates
         normalized_keyword = re.sub(
-            r"[\s-]+", " ", keyword.casefold()
+            r"[\s-]+",
+            " ",
+            keyword.casefold()
         )
 
-        keyword_words = normalized_keyword.split()
+        # Avoid unreliable fuzzy matching for short keywords
+        if len(normalized_keyword.replace(" ", "")) < 5:
 
-        candidates = []
+            missing_keywords[keyword] = frequency
+            continue
 
-        if len(keyword_words) == 1:
-            candidates = resume_words
-        else:
-            phrase_length = len(keyword_words)
+        candidates = prepare_resume_candidates(
+            normalized_resume,
+            normalized_keyword
+        )
 
-            for index in range(
-                len(resume_words) - phrase_length + 1
-            ):
-                phrase = " ".join(
-                    resume_words[index:index + phrase_length]
-                )
-                candidates.append(phrase)
+        # Step 3: Perform controlled fuzzy matching
+        if candidates:
 
-        # Avoid unreliable fuzzy matching for very short keywords
-        if len(normalized_keyword.replace(" ", "")) >= 5 and candidates:
             match = process.extractOne(
                 normalized_keyword,
                 candidates,
@@ -156,10 +226,15 @@ def match_keywords(job_keywords, resume_text, threshold=85):
             )
 
             if match:
+
                 matched_keywords[keyword] = frequency
+
             else:
+
                 missing_keywords[keyword] = frequency
+
         else:
+
             missing_keywords[keyword] = frequency
 
     return {
