@@ -66,6 +66,32 @@ def home():
                 "upload.html",
                 error="Invalid file format. Please upload a PDF or DOCX file."
             )
+        # Validate that the uploaded file is not empty
+        file_signature = resume.stream.read(8)
+
+        # Reset the file pointer after reading
+        resume.stream.seek(0)
+
+        if not file_signature:
+            return render_template(
+                "upload.html",
+                error="The uploaded file is empty. Please select a valid resume."
+            )
+
+        # Validate actual file content
+        if file_extension == "pdf":
+            if not file_signature.startswith(b"%PDF-"):
+                return render_template(
+                    "upload.html",
+                    error="The uploaded file does not appear to be a valid PDF."
+                )
+
+        elif file_extension == "docx":
+            if not file_signature.startswith(b"PK"):
+                return render_template(
+                    "upload.html",
+                    error="The uploaded file does not appear to be a valid DOCX document."
+                )
 
         # Validate job description
         if not job_description:

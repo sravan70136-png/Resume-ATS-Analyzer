@@ -8,6 +8,7 @@ from app.routes import results
 
 @pytest.fixture
 def client():
+
     app = create_app()
     app.config["TESTING"] = True
 
@@ -18,6 +19,10 @@ def client():
 
     results.clear()
 
+
+# ==========================================
+# Successful Upload Tests
+# ==========================================
 
 def test_successful_resume_upload(client, monkeypatch):
 
@@ -41,7 +46,10 @@ def test_successful_resume_upload(client, monkeypatch):
     response = client.post(
         "/",
         data={
-            "resume": (BytesIO(b"fake pdf content"), "resume.pdf"),
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
             "job_description": "Python Flask SQL AWS"
         },
         content_type="multipart/form-data",
@@ -54,7 +62,8 @@ def test_successful_resume_upload(client, monkeypatch):
     assert b"Missing Keywords" in response.data
     assert b"python" in response.data
     assert b"sql" in response.data
-     # Verify keyword matching statistics
+
+    # Verify keyword matching statistics
     assert b"Keyword Matching Percentage" in response.data
     assert b"Total Keywords" in response.data
     assert b"Matched Keywords Count" in response.data
@@ -65,6 +74,55 @@ def test_successful_resume_upload(client, monkeypatch):
     # Resume matches Python and Flask.
     assert b"50.0%" in response.data
 
+
+def test_successful_docx_upload(client, monkeypatch):
+
+    resume_text = """
+    Python Developer
+
+    Professional Summary
+    Experienced Python developer.
+
+    Skills
+    Python
+    Flask
+    Django
+
+    Experience
+    Developed web applications using Python and Flask.
+
+    Education
+    Bachelor's degree in Computer Science.
+    """
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_docx",
+        lambda file: resume_text
+    )
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"PK\x03\x04"),
+                "resume.docx"
+            ),
+            "job_description": "Python Flask SQL AWS"
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True
+    )
+
+    assert response.status_code == 200
+    assert b"Resume analysis completed successfully!" in response.data
+    assert b"Matched Keywords" in response.data
+    assert b"python" in response.data
+    assert b"Missing Keywords" in response.data
+
+
+# ==========================================
+# Input Validation Tests
+# ==========================================
 
 def test_missing_resume(client):
 
@@ -84,7 +142,10 @@ def test_invalid_file_extension(client):
     response = client.post(
         "/",
         data={
-            "resume": (BytesIO(b"invalid content"), "resume.txt"),
+            "resume": (
+                BytesIO(b"invalid content"),
+                "resume.txt"
+            ),
             "job_description": "Python Developer"
         },
         content_type="multipart/form-data"
@@ -99,7 +160,10 @@ def test_missing_job_description(client):
     response = client.post(
         "/",
         data={
-            "resume": (BytesIO(b"fake pdf content"), "resume.pdf"),
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
             "job_description": ""
         },
         content_type="multipart/form-data"
@@ -108,6 +172,140 @@ def test_missing_job_description(client):
     assert response.status_code == 200
     assert b"Please enter the job description." in response.data
 
+
+def test_whitespace_only_job_description(client):
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
+            "job_description": "     \n   "
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 200
+    assert b"Please enter the job description." in response.data
+
+
+def test_job_description_exceeds_maximum_length(client):
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
+            "job_description": "A" * 20001
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 200
+    assert b"Job description is too long." in response.data
+
+
+def test_job_description_at_maximum_length(client, monkeypatch):
+
+    resume_text = """
+    Python Developer
+
+    Skills
+    Python
+    Flask
+
+    Experience
+    Developed applications using Python and Flask.
+    """
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        lambda file: resume_text
+    )
+
+    job_description = "A" * 20000
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
+            "job_description": job_description
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 302
+    assert response.headers["Location"].startswith("/results/")
+
+
+# ==========================================
+# File Signature Validation Tests
+# ==========================================
+
+def test_invalid_pdf_signature(client):
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"This is not a PDF"),
+                "resume.pdf"
+            ),
+            "job_description": "Python Developer"
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 200
+    assert b"does not appear to be a valid PDF" in response.data
+
+
+def test_invalid_docx_signature(client):
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"This is not a DOCX"),
+                "resume.docx"
+            ),
+            "job_description": "Python Developer"
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 200
+    assert b"does not appear to be a valid DOCX" in response.data
+
+
+def test_empty_uploaded_file(client):
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b""),
+                "resume.pdf"
+            ),
+            "job_description": "Python Developer"
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 200
+    assert b"The uploaded file is empty" in response.data
+
+
+# ==========================================
+# Results Handling Tests
+# ==========================================
 
 def test_result_can_only_be_viewed_once(client, monkeypatch):
 
@@ -121,7 +319,10 @@ def test_result_can_only_be_viewed_once(client, monkeypatch):
     response = client.post(
         "/",
         data={
-            "resume": (BytesIO(b"fake pdf content"), "resume.pdf"),
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
             "job_description": "Python Flask SQL"
         },
         content_type="multipart/form-data"
@@ -138,6 +339,11 @@ def test_result_can_only_be_viewed_once(client, monkeypatch):
     second_response = client.get(result_url)
 
     assert b"Resume analysis completed successfully!" not in second_response.data
+
+
+# ==========================================
+# Content Analysis Tests
+# ==========================================
 
 def test_content_analysis_displayed_in_results(client, monkeypatch):
 
@@ -164,7 +370,10 @@ def test_content_analysis_displayed_in_results(client, monkeypatch):
     response = client.post(
         "/",
         data={
-            "resume": (BytesIO(b"fake pdf content"), "resume.pdf"),
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
             "job_description": "Python Flask SQL AWS"
         },
         content_type="multipart/form-data",
@@ -183,6 +392,11 @@ def test_content_analysis_displayed_in_results(client, monkeypatch):
     assert b"responsible for" in response.data
     assert b"python" in response.data
 
+
+# ==========================================
+# Formatting Analysis Tests
+# ==========================================
+
 def test_formatting_analysis_displayed_in_results(client, monkeypatch):
 
     resume_text = """
@@ -197,7 +411,6 @@ def test_formatting_analysis_displayed_in_results(client, monkeypatch):
 
     Projects
     Developed web applications.
-
     """
 
     monkeypatch.setattr(
@@ -208,7 +421,10 @@ def test_formatting_analysis_displayed_in_results(client, monkeypatch):
     response = client.post(
         "/",
         data={
-            "resume": (BytesIO(b"fake pdf content"), "resume.pdf"),
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
             "job_description": "Python Flask SQL AWS"
         },
         content_type="multipart/form-data",
@@ -227,6 +443,11 @@ def test_formatting_analysis_displayed_in_results(client, monkeypatch):
     assert "★".encode("utf-8") in response.data
     assert b"email" in response.data
     assert b"phone" in response.data
+
+
+# ==========================================
+# ATS Scoring Tests
+# ==========================================
 
 def test_ats_score_displayed_in_results(client, monkeypatch):
 
@@ -264,7 +485,10 @@ def test_ats_score_displayed_in_results(client, monkeypatch):
     response = client.post(
         "/",
         data={
-            "resume": (BytesIO(b"fake pdf content"), "resume.pdf"),
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
             "job_description": "Python Flask SQL AWS"
         },
         content_type="multipart/form-data",
@@ -273,22 +497,21 @@ def test_ats_score_displayed_in_results(client, monkeypatch):
 
     assert response.status_code == 200
 
-    # Verify overall ATS score
     assert b"Overall ATS Compatibility Score" in response.data
-
-    # Verify score breakdown
     assert b"Score Breakdown" in response.data
 
-    # Verify all five scoring categories
     assert b"Keyword Matching" in response.data
     assert b"Section Completeness" in response.data
     assert b"Ats Formatting" in response.data
     assert b"Content Quality" in response.data
     assert b"Contact Information" in response.data
 
-    # Verify percentage symbol is displayed
     assert b"%" in response.data
 
+
+# ==========================================
+# Feedback Tests
+# ==========================================
 
 def test_feedback_displayed_in_results(client, monkeypatch):
 
@@ -318,7 +541,10 @@ def test_feedback_displayed_in_results(client, monkeypatch):
     response = client.post(
         "/",
         data={
-            "resume": (BytesIO(b"fake pdf content"), "resume.pdf"),
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
             "job_description": "Python Flask SQL AWS Django"
         },
         content_type="multipart/form-data",
@@ -328,14 +554,15 @@ def test_feedback_displayed_in_results(client, monkeypatch):
     assert response.status_code == 200
 
     assert b"Resume Improvement Recommendations" in response.data
-
     assert b"Keyword Optimization" in response.data
-
     assert b"Content Quality" in response.data
-
     assert b"Achievement Optimization" in response.data
-
     assert b"Priority:" in response.data
+
+
+# ==========================================
+# Keyword Statistics Tests
+# ==========================================
 
 def test_empty_keyword_statistics(client, monkeypatch):
 
@@ -349,7 +576,10 @@ def test_empty_keyword_statistics(client, monkeypatch):
     response = client.post(
         "/",
         data={
-            "resume": (BytesIO(b"fake pdf content"), "resume.pdf"),
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
             "job_description": "Looking for a motivated professional."
         },
         content_type="multipart/form-data",
@@ -360,53 +590,10 @@ def test_empty_keyword_statistics(client, monkeypatch):
     assert b"Keyword Matching Percentage" in response.data
     assert b"0.0%" in response.data
 
-def test_successful_docx_upload(client, monkeypatch):
 
-    resume_text = """
-    Python Developer
-
-    Professional Summary
-    Experienced Python developer.
-
-    Skills
-    Python
-    Flask
-    Django
-
-    Experience
-    Developed web applications using Python and Flask.
-
-    Education
-    Bachelor's degree in Computer Science.
-    """
-
-    monkeypatch.setattr(
-        "app.routes.extract_text_from_docx",
-        lambda file: resume_text
-    )
-
-    response = client.post(
-        "/",
-        data={
-            "resume": (
-                BytesIO(b"fake docx content"),
-                "resume.docx"
-            ),
-            "job_description": "Python Flask SQL AWS"
-        },
-        content_type="multipart/form-data",
-        follow_redirects=True
-    )
-
-    assert response.status_code == 200
-
-    assert b"Resume analysis completed successfully!" in response.data
-
-    assert b"Matched Keywords" in response.data
-
-    assert b"python" in response.data
-
-    assert b"Missing Keywords" in response.data
+# ==========================================
+# Corrupted File Tests
+# ==========================================
 
 def test_corrupted_pdf_upload(client, monkeypatch):
 
@@ -422,7 +609,7 @@ def test_corrupted_pdf_upload(client, monkeypatch):
         "/",
         data={
             "resume": (
-                BytesIO(b"corrupted pdf content"),
+                BytesIO(b"%PDF-1.7\n"),
                 "corrupted.pdf"
             ),
             "job_description": "Python Flask Developer"
@@ -436,6 +623,7 @@ def test_corrupted_pdf_upload(client, monkeypatch):
         b"Unable to read the uploaded resume."
         in response.data
     )
+
 
 def test_corrupted_docx_upload(client, monkeypatch):
 
@@ -451,7 +639,7 @@ def test_corrupted_docx_upload(client, monkeypatch):
         "/",
         data={
             "resume": (
-                BytesIO(b"corrupted docx content"),
+                BytesIO(b"PK\x03\x04"),
                 "corrupted.docx"
             ),
             "job_description": "Python Flask Developer"
@@ -466,6 +654,11 @@ def test_corrupted_docx_upload(client, monkeypatch):
         in response.data
     )
 
+
+# ==========================================
+# Empty Extracted Text Tests
+# ==========================================
+
 def test_pdf_with_no_readable_text(client, monkeypatch):
 
     monkeypatch.setattr(
@@ -477,7 +670,7 @@ def test_pdf_with_no_readable_text(client, monkeypatch):
         "/",
         data={
             "resume": (
-                BytesIO(b"empty pdf content"),
+                BytesIO(b"%PDF-1.7\n"),
                 "empty.pdf"
             ),
             "job_description": "Python Flask Developer"
@@ -492,6 +685,7 @@ def test_pdf_with_no_readable_text(client, monkeypatch):
         in response.data
     )
 
+
 def test_docx_with_no_readable_text(client, monkeypatch):
 
     monkeypatch.setattr(
@@ -503,7 +697,7 @@ def test_docx_with_no_readable_text(client, monkeypatch):
         "/",
         data={
             "resume": (
-                BytesIO(b"empty docx content"),
+                BytesIO(b"PK\x03\x04"),
                 "empty.docx"
             ),
             "job_description": "Python Flask Developer"
@@ -517,78 +711,3 @@ def test_docx_with_no_readable_text(client, monkeypatch):
         b"No readable text was found in the resume."
         in response.data
     )
-
-def test_whitespace_only_job_description(client):
-
-    response = client.post(
-        "/",
-        data={
-            "resume": (
-                BytesIO(b"fake pdf content"),
-                "resume.pdf"
-            ),
-            "job_description": "     \n   "
-        },
-        content_type="multipart/form-data"
-    )
-
-    assert response.status_code == 200
-
-    assert b"Please enter the job description." in response.data
-
-def test_job_description_exceeds_maximum_length(client):
-
-    response = client.post(
-        "/",
-        data={
-            "resume": (
-                BytesIO(b"fake pdf content"),
-                "resume.pdf"
-            ),
-            "job_description": "A" * 20001
-        },
-        content_type="multipart/form-data"
-    )
-
-    assert response.status_code == 200
-
-    assert (
-        b"Job description is too long."
-        in response.data
-    )
-
-def test_job_description_at_maximum_length(client, monkeypatch):
-
-    resume_text = """
-    Python Developer
-
-    Skills
-    Python
-    Flask
-
-    Experience
-    Developed applications using Python and Flask.
-    """
-
-    monkeypatch.setattr(
-        "app.routes.extract_text_from_pdf",
-        lambda file: resume_text
-    )
-
-    job_description = "A" * 20000
-
-    response = client.post(
-        "/",
-        data={
-            "resume": (
-                BytesIO(b"fake pdf content"),
-                "resume.pdf"
-            ),
-            "job_description": job_description
-        },
-        content_type="multipart/form-data"
-    )
-
-    assert response.status_code == 302
-
-    assert response.headers["Location"].startswith("/results/")
