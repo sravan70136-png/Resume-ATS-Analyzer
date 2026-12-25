@@ -720,3 +720,219 @@ button:focus-visible {
     line-height: 1.7;
     margin-top: 8px;
 }
+
+/* =================================
+   Milestone 19.6 - Responsive Enhancements
+================================= */
+
+/* General layout improvements */
+
+.container,
+.card,
+.results-section,
+.analysis-item {
+    min-width: 0;
+}
+
+.results-section {
+    overflow-wrap: anywhere;
+}
+
+/* Tablet screens */
+
+@media (max-width: 1024px) {
+
+    .container {
+        width: 94%;
+    }
+
+    .card {
+        padding: 22px;
+    }
+
+    .results-heading {
+        font-size: 25px;
+    }
+
+    .score-circle {
+        width: 175px;
+        height: 175px;
+    }
+
+    .score-circle::before {
+        width: 142px;
+        height: 142px;
+    }
+}
+
+
+/* Mobile screens */
+
+@media (max-width: 768px) {
+
+    .container {
+        width: 94%;
+        margin: 15px auto;
+    }
+
+    .header {
+        padding: 22px 18px;
+        text-align: center;
+    }
+
+    .header h1 {
+        font-size: 23px;
+    }
+
+    .header p {
+        font-size: 14px;
+    }
+
+    .card {
+        padding: 18px;
+        margin-bottom: 18px;
+    }
+
+    h2 {
+        font-size: 20px;
+    }
+
+    h3 {
+        font-size: 16px;
+    }
+
+    .results-heading {
+        font-size: 23px;
+    }
+
+    .score-item-header {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .score-circle {
+        width: 155px;
+        height: 155px;
+    }
+
+    .score-circle::before {
+        width: 125px;
+        height: 125px;
+    }
+
+    .score-circle .score-value {
+        font-size: 34px;
+    }
+
+    .keyword-list {
+        gap: 9px;
+    }
+
+    .keyword {
+        font-size: 13px;
+        padding: 8px 11px;
+        overflow-wrap: anywhere;
+    }
+
+    .feedback-card {
+        padding: 17px;
+    }
+
+    .content-quality-card .analysis-item,
+    .formatting-analysis-card .analysis-item {
+        padding: 15px;
+    }
+
+    .page-footer {
+        padding: 20px 12px;
+        font-size: 13px;
+    }
+
+}
+
+
+/* Small mobile screens */
+
+@media (max-width: 480px) {
+
+    .container {
+        width: 96%;
+        margin: 10px auto;
+    }
+
+    .header {
+        padding: 20px 14px;
+    }
+
+    .header h1 {
+        font-size: 21px;
+    }
+
+    .card {
+        padding: 15px;
+    }
+
+    h2 {
+        font-size: 18px;
+    }
+
+    .results-heading {
+        font-size: 21px;
+    }
+
+    .score-circle {
+        width: 140px;
+        height: 140px;
+    }
+
+    .score-circle::before {
+        width: 112px;
+        height: 112px;
+    }
+
+    .score-circle .score-value {
+        font-size: 30px;
+    }
+
+    .score-label {
+        font-size: 14px;
+    }
+
+    .keyword {
+        font-size: 12px;
+        padding: 7px 9px;
+    }
+
+    .feedback-card h3 {
+        font-size: 16px;
+    }
+
+    .priority {
+        font-size: 11px;
+    }
+
+    input[type="file"] {
+        font-size: 12px;
+    }
+
+    textarea {
+        font-size: 14px;
+    }
+
+}
+
+
+/* Accessibility: Respect reduced-motion preferences */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+}
