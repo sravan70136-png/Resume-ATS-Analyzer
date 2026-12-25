@@ -219,25 +219,46 @@ button:hover {
 }
 
 /* =================================
-   Feedback Recommendations
+   Milestone 19.5 - Feedback Recommendations
 ================================= */
 
 .feedback-card {
-    padding: 18px;
+    padding: 22px;
     border: 1px solid #e2e8f0;
     border-left: 5px solid #2563eb;
-    border-radius: 8px;
-    margin-bottom: 15px;
+    border-radius: 10px;
+    margin-bottom: 18px;
     background: #ffffff;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
+
+.feedback-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.07);
+}
+
+.feedback-card h3 {
+    font-size: 18px;
+    margin-bottom: 12px;
+    color: #1e293b;
+}
+
+.feedback-card p {
+    color: #475569;
+    line-height: 1.7;
+    margin-top: 8px;
+}
+
+/* Priority indicators */
 
 .priority {
     display: inline-block;
-    padding: 4px 10px;
-    border-radius: 15px;
+    padding: 5px 12px;
+    border-radius: 20px;
     font-size: 12px;
     font-weight: bold;
     margin-bottom: 10px;
+    letter-spacing: 0.3px;
 }
 
 .priority-high {
@@ -251,8 +272,22 @@ button:hover {
 }
 
 .priority-low {
-    background: #dbeafe;
-    color: #1e40af;
+    background: #dcfce7;
+    color: #166534;
+}
+
+/* Priority-specific recommendation borders */
+
+.feedback-card:has(.priority-high) {
+    border-left-color: #dc2626;
+}
+
+.feedback-card:has(.priority-medium) {
+    border-left-color: #d97706;
+}
+
+.feedback-card:has(.priority-low) {
+    border-left-color: #16a34a;
 }
 
 /* =================================
@@ -621,4 +656,67 @@ button:focus-visible {
 
 .results-section .progress-fill {
     transition: width 0.8s ease;
+}
+
+/* =================================
+   Enhanced Content Quality Analysis
+================================= */
+
+.content-quality-card {
+    border-top: 4px solid #2563eb;
+}
+
+.content-quality-card > h2 {
+    margin-bottom: 25px;
+}
+
+.content-quality-card .analysis-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 20px;
+    margin-bottom: 16px;
+}
+
+.content-quality-card .analysis-item h3 {
+    color: #1e40af;
+    font-size: 16px;
+}
+
+.content-quality-card .analysis-item p {
+    color: #475569;
+    line-height: 1.7;
+    margin-top: 8px;
+}
+
+
+/* =================================
+   Enhanced ATS Formatting Analysis
+================================= */
+
+.formatting-analysis-card {
+    border-top: 4px solid #0f766e;
+}
+
+.formatting-analysis-card > h2 {
+    margin-bottom: 25px;
+}
+
+.formatting-analysis-card .analysis-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 20px;
+    margin-bottom: 16px;
+}
+
+.formatting-analysis-card .analysis-item h3 {
+    color: #0f766e;
+    font-size: 16px;
+}
+
+.formatting-analysis-card .analysis-item p {
+    color: #475569;
+    line-height: 1.7;
+    margin-top: 8px;
 }
