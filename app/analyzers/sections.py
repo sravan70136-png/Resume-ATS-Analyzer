@@ -15,38 +15,55 @@ def detect_sections(resume_text):
             "professional summary",
             "summary",
             "profile",
-            "career objective"
+            "career objective",
+            "career summary",
+            "executive summary",
+            "professional profile",
         ],
         "work_experience": [
             "work experience",
             "professional experience",
             "experience",
-            "employment history"
+            "employment history",
+            "employment",
+            "work history",
+            "career history",
         ],
         "education": [
             "education",
             "academic background",
-            "qualifications"
+            "qualifications",
+            "educational background",
+            "academic qualifications",
         ],
         "skills": [
             "skills",
             "technical skills",
-            "core competencies"
+            "core competencies",
+            "key skills",
+            "areas of expertise",
+            "technical competencies",
         ],
         "projects": [
             "projects",
             "personal projects",
-            "academic projects"
+            "academic projects",
+            "key projects",
+            "project experience",
         ],
         "certifications": [
             "certifications",
             "licenses",
-            "courses"
+            "courses",
+            "professional certifications",
+            "certificates",
         ], 
         "achievements": [
             "achievements",
             "key achievements",
-            "accomplishments"
+            "accomplishments",
+            "professional achievements",
+            "career highlights",
         ],
 
         "publications": [
@@ -58,7 +75,9 @@ def detect_sections(resume_text):
         "volunteer_experience": [
             "volunteer experience",
             "volunteer work",
-            "community involvement"
+            "community involvement",
+            "volunteering",
+            "volunteer activities",
         ],
 
         "awards": [
@@ -87,7 +106,21 @@ def detect_sections(resume_text):
 
         # Remove numbering such as "1. " or "2) "
         normalized_line = re.sub(
-            r"^\d+[\.)]\s*",
+             r"^\d+[\.)]\s*",
+            "",
+            normalized_line
+        )
+
+        # Remove bullet characters before section headings
+        normalized_line = re.sub(
+             r"^[•●▪◦*]\s*",
+            "",
+            normalized_line
+        )
+
+        # Remove leading hyphen bullets
+        normalized_line = re.sub(
+            r"^-\s*",
             "",
             normalized_line
         )
