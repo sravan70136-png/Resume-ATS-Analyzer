@@ -535,3 +535,60 @@ def test_whitespace_only_job_description(client):
     assert response.status_code == 200
 
     assert b"Please enter the job description." in response.data
+
+def test_job_description_exceeds_maximum_length(client):
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"fake pdf content"),
+                "resume.pdf"
+            ),
+            "job_description": "A" * 20001
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 200
+
+    assert (
+        b"Job description is too long."
+        in response.data
+    )
+
+def test_job_description_at_maximum_length(client, monkeypatch):
+
+    resume_text = """
+    Python Developer
+
+    Skills
+    Python
+    Flask
+
+    Experience
+    Developed applications using Python and Flask.
+    """
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        lambda file: resume_text
+    )
+
+    job_description = "A" * 20000
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"fake pdf content"),
+                "resume.pdf"
+            ),
+            "job_description": job_description
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 302
+
+    assert response.headers["Location"].startswith("/results/")

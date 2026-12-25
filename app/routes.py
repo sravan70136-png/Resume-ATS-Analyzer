@@ -28,6 +28,9 @@ main = Blueprint("main", __name__)
 # Temporary in-memory storage for analysis results
 results = {}
 
+# Maximum allowed job description length
+MAX_JOB_DESCRIPTION_LENGTH = 20000
+
 
 @main.route("/", methods=["GET", "POST"])
 def home():
@@ -38,10 +41,12 @@ def home():
         resume = request.files.get("resume")
 
         # Get the job description
-        job_description = request.form.get("job_description", "").strip()
+        job_description = request.form.get(
+            "job_description", ""
+        ).strip()
 
         # Validate resume upload
-        if resume is None or resume.filename == "":
+        if resume is None or not resume.filename:
             return render_template(
                 "upload.html",
                 error="Please select a resume to upload."
@@ -50,13 +55,11 @@ def home():
         # Validate file extension
         allowed_extensions = {"pdf", "docx"}
 
-        if "." not in resume.filename:
-            return render_template(
-                "upload.html",
-                error="Invalid file format. Please upload a PDF or DOCX file."
-            )
-
-        file_extension = resume.filename.rsplit(".", 1)[-1].lower()
+        file_extension = (
+            resume.filename.rsplit(".", 1)[-1].lower()
+            if "." in resume.filename
+            else ""
+        )
 
         if file_extension not in allowed_extensions:
             return render_template(
@@ -71,6 +74,12 @@ def home():
                 error="Please enter the job description."
             )
 
+        # Validate job description length
+        if len(job_description) > MAX_JOB_DESCRIPTION_LENGTH:
+            return render_template(
+                "upload.html",
+                error="Job description is too long. Please limit it to 20,000 characters."
+            )
         # Extract resume text
         try:
 
