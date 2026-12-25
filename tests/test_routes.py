@@ -1005,3 +1005,241 @@ def test_unexpected_analysis_stage_error(
         b"An unexpected error occurred. Please try again."
         in response.data
     )
+
+def test_application_recovers_after_analysis_failure(
+    client,
+    monkeypatch
+):
+
+    import app.routes as routes
+
+    # Preserve the original content analysis function
+    original_analyze_content = routes.analyze_content
+
+    # Mock successful PDF extraction
+    def mock_extract_text_from_pdf(resume):
+        return """
+        John Doe
+        Python Developer
+
+        EXPERIENCE
+        Developed Python applications using Flask.
+
+        EDUCATION
+        Bachelor of Computer Science
+
+        SKILLS
+        Python, Flask, SQL
+        """
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        mock_extract_text_from_pdf
+    )
+
+    # Simulate an unexpected failure
+    def mock_analyze_content_failure(extracted_text):
+        raise RuntimeError("Simulated analysis failure")
+
+    monkeypatch.setattr(
+        "app.routes.analyze_content",
+        mock_analyze_content_failure
+    )
+
+    client.application.config["PROPAGATE_EXCEPTIONS"] = False
+
+    # First request: analysis should fail
+    failed_response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
+            "job_description": "Python developer with Flask experience"
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert failed_response.status_code == 500
+
+    assert (
+        b"An unexpected error occurred. Please try again."
+        in failed_response.data
+    )
+
+    # Restore the original analysis function
+    monkeypatch.setattr(
+        "app.routes.analyze_content",
+        original_analyze_content
+    )
+
+    # Second request: analysis should succeed
+    successful_response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
+            "job_description": "Python developer with Flask experience"
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True
+    )
+
+    assert successful_response.status_code == 200
+
+    assert (
+        b"Resume analysis completed successfully!"
+        in successful_response.data
+    )
+
+def test_application_recovers_after_invalid_upload(client, monkeypatch):
+
+    import app.routes as routes
+
+    def mock_extract_text_from_pdf(resume):
+        return """
+        John Doe
+        Python Developer
+
+        EXPERIENCE
+        Developed Python applications using Flask.
+
+        EDUCATION
+        Bachelor of Computer Science
+
+        SKILLS
+        Python, Flask, SQL
+        """
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        mock_extract_text_from_pdf
+    )
+
+    # First request: invalid file extension
+    invalid_response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"invalid content"),
+                "resume.txt"
+            ),
+            "job_description": "Python developer with Flask experience"
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert invalid_response.status_code == 200
+
+    assert b"Invalid file format" in invalid_response.data
+
+    # Second request: valid PDF upload
+    valid_response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
+            "job_description": "Python developer with Flask experience"
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True
+    )
+
+    assert valid_response.status_code == 200
+
+    assert (
+        b"Resume analysis completed successfully!"
+        in valid_response.data
+    )
+
+def test_failed_analysis_does_not_create_stale_results(
+    client,
+    monkeypatch
+):
+
+    import app.routes as routes
+
+    def mock_extract_text_from_pdf(resume):
+        return """
+        John Doe
+        Python Developer
+
+        EXPERIENCE
+        Developed Python applications using Flask.
+
+        EDUCATION
+        Bachelor of Computer Science
+
+        SKILLS
+        Python, Flask, SQL
+        """
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        mock_extract_text_from_pdf
+    )
+
+    client.application.config["PROPAGATE_EXCEPTIONS"] = False
+
+    # First request: successful analysis
+    successful_response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
+            "job_description": "Python developer with Flask experience"
+        },
+        content_type="multipart/form-data"
+    )
+
+    # Verify that the successful request redirects to its results page
+    assert successful_response.status_code == 302
+
+    assert successful_response.headers["Location"].startswith("/results/")
+
+    # Confirm that the result is stored
+    assert len(routes.results) == 1
+
+    # Save the existing result ID
+    existing_result_id = next(iter(routes.results))
+
+    # Simulate an unexpected analysis failure
+    def mock_analyze_content_failure(extracted_text):
+        raise RuntimeError("Simulated analysis failure")
+
+    monkeypatch.setattr(
+        "app.routes.analyze_content",
+        mock_analyze_content_failure
+    )
+
+    # Second request: analysis fails
+    failed_response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "failed_resume.pdf"
+            ),
+            "job_description": "Python developer with Flask experience"
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert failed_response.status_code == 500
+
+    assert (
+        b"An unexpected error occurred. Please try again."
+        in failed_response.data
+    )
+
+    # Verify that the original result still exists
+    assert len(routes.results) == 1
+
+    assert existing_result_id in routes.results
