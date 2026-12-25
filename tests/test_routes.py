@@ -711,3 +711,67 @@ def test_docx_with_no_readable_text(client, monkeypatch):
         b"No readable text was found in the resume."
         in response.data
     )
+
+def test_unexpected_pdf_extraction_error(client, monkeypatch):
+
+    def mock_extract_text_from_pdf(resume):
+        raise RuntimeError("Unexpected PDF extraction failure")
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        mock_extract_text_from_pdf
+    )
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
+            "job_description": "Python developer with Flask experience"
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True
+    )
+
+    assert response.status_code == 200
+
+    
+    assert (
+        b"An unexpected error occurred while processing your resume."
+        in response.data
+    )
+
+def test_unexpected_docx_extraction_error(client, monkeypatch):
+
+    def mock_extract_text_from_docx(resume):
+        raise RuntimeError("Unexpected DOCX extraction failure")
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_docx",
+        mock_extract_text_from_docx
+    )
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"PK\x03\x04"),
+                "resume.docx"
+            ),
+            "job_description": "Python developer with Flask experience"
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True
+    )
+
+    assert response.status_code == 200
+
+    print("Response status:", response.status_code)
+    print("Response content:", response.data.decode("utf-8"))
+
+    assert (
+        b"An unexpected error occurred while processing your resume."
+        in response.data
+    )

@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for
+from flask import Blueprint, render_template, request, redirect, url_for, current_app
 from uuid import uuid4
 
 from app.parsers.pdf_parser import extract_text_from_pdf
@@ -66,6 +66,7 @@ def home():
                 "upload.html",
                 error="Invalid file format. Please upload a PDF or DOCX file."
             )
+
         # Validate that the uploaded file is not empty
         file_signature = resume.stream.read(8)
 
@@ -106,6 +107,7 @@ def home():
                 "upload.html",
                 error="Job description is too long. Please limit it to 20,000 characters."
             )
+
         # Extract resume text
         try:
 
@@ -119,6 +121,16 @@ def home():
             return render_template(
                 "upload.html",
                 error="Unable to read the uploaded resume. Please check the file and try again."
+            )
+
+        except Exception:
+            current_app.logger.exception(
+                "Unexpected error occurred while extracting resume text."
+            )
+
+            return render_template(
+                "upload.html",
+                error="An unexpected error occurred while processing your resume. Please try again."
             )
 
         # Check whether readable text was extracted
