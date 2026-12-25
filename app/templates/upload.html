@@ -156,6 +156,99 @@
 
     {% endif %}
 
+     <!-- ==========================
+         SECTION-WISE RESUME ANALYSIS
+    =========================== -->
+
+    {% if section_analysis is defined %}
+
+        <div class="card">
+
+            <h2>Section-wise Resume Analysis</h2>
+
+            <p class="section-description">
+                See how many of the six required resume sections were detected.
+            </p>
+
+            <div class="analysis-item">
+
+                <h3>Section Completion Percentage</h3>
+
+                <div class="score-value">
+                    {{ section_analysis.completion_percentage }}%
+                </div>
+
+                <div class="progress-bar">
+                    <div
+                        class="progress-fill"
+                        data-score="{{ section_analysis.completion_percentage }}">
+                    </div>
+                </div>
+
+                <p>
+                    {{ section_analysis.present_sections | length }}
+                    of {{ section_analysis.total_sections }}
+                    required sections detected.
+                </p>
+
+            </div>
+
+            <div class="analysis-item">
+
+                <h3>Detected Required Sections</h3>
+
+                {% if section_analysis.present_sections %}
+
+                    <div class="keyword-list">
+
+                        {% for section in section_analysis.present_sections %}
+
+                            <span class="keyword keyword-matched">
+                                ✓ {{ section.replace('_', ' ') | title }}
+                            </span>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% else %}
+
+                    <p>No required resume sections were detected.</p>
+
+                {% endif %}
+
+            </div>
+
+            <div class="analysis-item">
+
+                <h3>Missing Required Sections</h3>
+
+                {% if section_analysis.missing_sections %}
+
+                    <div class="keyword-list">
+
+                        {% for section in section_analysis.missing_sections %}
+
+                            <span class="keyword keyword-missing">
+                                ✗ {{ section.replace('_', ' ') | title }}
+                            </span>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% else %}
+
+                    <p>Great! All six required sections were detected.</p>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
 
     <!-- ==========================
          JOB DESCRIPTION KEYWORDS
@@ -186,7 +279,6 @@
         </div>
 
     {% endif %}
-
 
     <!-- ==========================
          MATCHED KEYWORDS
@@ -259,6 +351,67 @@
         </div>
 
     {% endif %}
+
+    <!-- ==========================
+     KEYWORD MATCHING STATISTICS
+=========================== -->
+
+{% if keyword_matching_percentage is defined %}
+
+    <div class="card">
+
+        <h2>Keyword Matching Statistics</h2>
+
+        <p class="section-description">
+            A summary of how well your resume matches the
+            keywords identified in the job description.
+        </p>
+
+        <div class="analysis-item">
+
+            <h3>Keyword Matching Percentage</h3>
+
+            <div class="score-value">
+                {{ keyword_matching_percentage }}%
+            </div>
+
+            <div class="progress-bar">
+                <div
+                    class="progress-fill"
+                    data-score="{{ keyword_matching_percentage }}">
+                </div>
+            </div>
+
+        </div>
+
+        <div class="analysis-item">
+
+            <h3>Total Keywords</h3>
+
+            <p>{{ total_keyword_frequency }}</p>
+
+        </div>
+
+        <div class="analysis-item">
+
+            <h3>Matched Keywords Count</h3>
+
+            <p>{{ matched_keyword_frequency }}</p>
+
+        </div>
+
+        <div class="analysis-item">
+
+            <h3>Missing Keywords Count</h3>
+
+            <p>{{ missing_keyword_frequency }}</p>
+
+        </div>
+
+    </div>
+
+{% endif %}
+
 
 
     <!-- ==========================

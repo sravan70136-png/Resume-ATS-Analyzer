@@ -21,6 +21,29 @@ REQUIRED_SECTIONS = [
     "certifications",
 ]
 
+SECTION_ALIASES = {
+    "summary": [
+        "summary",
+        "professional_summary",
+    ],
+    "experience": [
+        "experience",
+        "work_experience",
+    ],
+    "education": [
+        "education",
+    ],
+    "skills": [
+        "skills",
+    ],
+    "projects": [
+        "projects",
+    ],
+    "certifications": [
+        "certifications",
+    ],
+}
+
 
 def calculate_keyword_score(job_keywords, matched_keywords):
     """Calculate keyword matching percentage."""
@@ -41,22 +64,54 @@ def calculate_keyword_score(job_keywords, matched_keywords):
     )
 
 
+def analyze_section_completeness(detected_sections):
+    """
+    Analyze the presence of required resume sections.
+
+    Supports alternative section names returned by
+    the section detection module.
+    """
+
+    present_sections = []
+    missing_sections = []
+
+    detected_sections = detected_sections or {}
+
+    for section, aliases in SECTION_ALIASES.items():
+
+        section_found = any(
+            detected_sections.get(alias)
+            for alias in aliases
+        )
+
+        if section_found:
+            present_sections.append(section)
+        else:
+            missing_sections.append(section)
+
+    total_sections = len(REQUIRED_SECTIONS)
+
+    percentage = round(
+        (len(present_sections) / total_sections) * 100,
+        2
+    )
+
+    return {
+        "total_sections": total_sections,
+        "present_sections": present_sections,
+        "missing_sections": missing_sections,
+        "completion_percentage": percentage,
+    }
+
+
 def calculate_section_score(detected_sections):
     """Calculate resume section completeness."""
 
-    if not detected_sections:
-        return 0.0
-
-    detected_count = sum(
-        1
-        for section in REQUIRED_SECTIONS
-        if detected_sections.get(section)
+    section_analysis = analyze_section_completeness(
+        detected_sections
     )
 
-    return round(
-        (detected_count / len(REQUIRED_SECTIONS)) * 100,
-        2
-    )
+    return section_analysis["completion_percentage"]
 
 
 def calculate_formatting_score(formatting_analysis):
@@ -230,4 +285,11 @@ def calculate_ats_score(
         "overall_score": round(overall_score, 2),
         "category_scores": category_scores,
         "scoring_weights": SCORING_WEIGHTS.copy(),
+        "weighted_scores": {
+            category: round(
+                category_scores[category] * weight / 100,
+                2
+            )
+            for category, weight in SCORING_WEIGHTS.items()
+        },
     }

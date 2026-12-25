@@ -3,16 +3,21 @@ from uuid import uuid4
 
 from app.parsers.pdf_parser import extract_text_from_pdf
 from app.parsers.docx_parser import extract_text_from_docx
+
 from app.analyzers.content import analyze_content
 from app.analyzers.formatting import analyze_formatting
-from app.scoring import calculate_ats_score
-from app.feedback import generate_feedback
-
 from app.analyzers.sections import detect_sections
 from app.analyzers.keywords import (
     extract_job_keywords,
     match_keywords
 )
+
+from app.scoring import (
+    calculate_ats_score,
+    analyze_section_completeness
+)
+
+from app.feedback import generate_feedback
 
 
 main = Blueprint("main", __name__)
@@ -88,13 +93,38 @@ def home():
         # Detect resume sections
         detected_sections = detect_sections(extracted_text)
 
+        # Analyze section completeness
+        section_analysis = analyze_section_completeness(
+            detected_sections
+        )
+
         # Extract keywords from the job description
         job_keywords = extract_job_keywords(job_description)
-        
+
         # Match job description keywords against resume text
         keyword_analysis = match_keywords(
             job_keywords,
             extracted_text
+        )
+
+        # Calculate keyword matching statistics
+        total_keyword_frequency = sum(job_keywords.values())
+
+        matched_keyword_frequency = sum(
+            keyword_analysis["matched_keywords"].values()
+        )
+
+        missing_keyword_frequency = sum(
+            keyword_analysis["missing_keywords"].values()
+        )
+
+        keyword_matching_percentage = (
+            round(
+                (matched_keyword_frequency / total_keyword_frequency) * 100,
+                2
+            )
+            if total_keyword_frequency > 0
+            else 0.0
         )
 
         # Analyze resume content quality
@@ -120,8 +150,6 @@ def home():
             missing_keywords=keyword_analysis["missing_keywords"]
         )
 
-        
-
         # Generate a unique result ID
         result_id = str(uuid4())
 
@@ -129,6 +157,7 @@ def home():
         results[result_id] = {
             "extracted_text": extracted_text,
             "detected_sections": detected_sections,
+            "section_analysis": section_analysis,
             "job_keywords": job_keywords,
             "matched_keywords": keyword_analysis["matched_keywords"],
             "missing_keywords": keyword_analysis["missing_keywords"],
@@ -136,6 +165,10 @@ def home():
             "formatting_analysis": formatting_analysis,
             "ats_score": ats_score,
             "feedback": feedback,
+            "total_keyword_frequency": total_keyword_frequency,
+            "matched_keyword_frequency": matched_keyword_frequency,
+            "missing_keyword_frequency": missing_keyword_frequency,
+            "keyword_matching_percentage": keyword_matching_percentage,
         }
 
         # Redirect to the results page
@@ -157,6 +190,7 @@ def show_result(result_id):
     # Retrieve individual result values
     extracted_text = result["extracted_text"]
     detected_sections = result["detected_sections"]
+    section_analysis = result["section_analysis"]
     job_keywords = result["job_keywords"]
     matched_keywords = result["matched_keywords"]
     missing_keywords = result["missing_keywords"]
@@ -165,16 +199,26 @@ def show_result(result_id):
     ats_score = result["ats_score"]
     feedback = result["feedback"]
 
+    total_keyword_frequency = result["total_keyword_frequency"]
+    matched_keyword_frequency = result["matched_keyword_frequency"]
+    missing_keyword_frequency = result["missing_keyword_frequency"]
+    keyword_matching_percentage = result["keyword_matching_percentage"]
+
     return render_template(
         "upload.html",
         success="Resume analysis completed successfully!",
         extracted_text=extracted_text,
         detected_sections=detected_sections,
+        section_analysis=section_analysis,
         job_keywords=job_keywords,
         matched_keywords=matched_keywords,
         missing_keywords=missing_keywords,
         content_analysis=content_analysis,
         formatting_analysis=formatting_analysis,
         ats_score=ats_score,
-        feedback=feedback
+        feedback=feedback,
+        total_keyword_frequency=total_keyword_frequency,
+        matched_keyword_frequency=matched_keyword_frequency,
+        missing_keyword_frequency=missing_keyword_frequency,
+        keyword_matching_percentage=keyword_matching_percentage,
     )

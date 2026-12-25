@@ -54,6 +54,16 @@ def test_successful_resume_upload(client, monkeypatch):
     assert b"Missing Keywords" in response.data
     assert b"python" in response.data
     assert b"sql" in response.data
+     # Verify keyword matching statistics
+    assert b"Keyword Matching Percentage" in response.data
+    assert b"Total Keywords" in response.data
+    assert b"Matched Keywords Count" in response.data
+    assert b"Missing Keywords Count" in response.data
+
+    # JD contains four recognized keywords:
+    # Python, Flask, SQL, AWS
+    # Resume matches Python and Flask.
+    assert b"50.0%" in response.data
 
 
 def test_missing_resume(client):
@@ -326,3 +336,26 @@ def test_feedback_displayed_in_results(client, monkeypatch):
     assert b"Achievement Optimization" in response.data
 
     assert b"Priority:" in response.data
+
+def test_empty_keyword_statistics(client, monkeypatch):
+
+    resume_text = "A professional with general work experience."
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        lambda file: resume_text
+    )
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (BytesIO(b"fake pdf content"), "resume.pdf"),
+            "job_description": "Looking for a motivated professional."
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True
+    )
+
+    assert response.status_code == 200
+    assert b"Keyword Matching Percentage" in response.data
+    assert b"0.0%" in response.data
