@@ -775,3 +775,56 @@ def test_unexpected_docx_extraction_error(client, monkeypatch):
         b"An unexpected error occurred while processing your resume."
         in response.data
     )
+
+def test_404_error_handler(client):
+
+    response = client.get("/unknown-page")
+
+    assert response.status_code == 404
+
+    assert (
+        b"The requested page could not be found."
+        in response.data
+    )
+
+def test_413_error_handler(client):
+
+    oversized_data = "x" * (5 * 1024 * 1024)
+
+    response = client.post(
+        "/",
+        data={
+            "job_description": oversized_data
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 413
+
+    assert (
+        b"The request is too large."
+        in response.data
+    )
+
+def test_500_error_handler(client):
+
+    def trigger_error():
+        raise RuntimeError("Simulated internal server error")
+
+    app = client.application
+
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+
+    app.add_url_rule(
+        "/test-server-error",
+        view_func=trigger_error
+    )
+
+    response = client.get("/test-server-error")
+
+    assert response.status_code == 500
+
+    assert (
+        b"An unexpected error occurred. Please try again."
+        in response.data
+    )
