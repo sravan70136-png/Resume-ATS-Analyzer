@@ -359,3 +359,179 @@ def test_empty_keyword_statistics(client, monkeypatch):
     assert response.status_code == 200
     assert b"Keyword Matching Percentage" in response.data
     assert b"0.0%" in response.data
+
+def test_successful_docx_upload(client, monkeypatch):
+
+    resume_text = """
+    Python Developer
+
+    Professional Summary
+    Experienced Python developer.
+
+    Skills
+    Python
+    Flask
+    Django
+
+    Experience
+    Developed web applications using Python and Flask.
+
+    Education
+    Bachelor's degree in Computer Science.
+    """
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_docx",
+        lambda file: resume_text
+    )
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"fake docx content"),
+                "resume.docx"
+            ),
+            "job_description": "Python Flask SQL AWS"
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True
+    )
+
+    assert response.status_code == 200
+
+    assert b"Resume analysis completed successfully!" in response.data
+
+    assert b"Matched Keywords" in response.data
+
+    assert b"python" in response.data
+
+    assert b"Missing Keywords" in response.data
+
+def test_corrupted_pdf_upload(client, monkeypatch):
+
+    def raise_extraction_error(file):
+        raise ValueError("Invalid PDF file")
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        raise_extraction_error
+    )
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"corrupted pdf content"),
+                "corrupted.pdf"
+            ),
+            "job_description": "Python Flask Developer"
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 200
+
+    assert (
+        b"Unable to read the uploaded resume."
+        in response.data
+    )
+
+def test_corrupted_docx_upload(client, monkeypatch):
+
+    def raise_extraction_error(file):
+        raise ValueError("Invalid DOCX file")
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_docx",
+        raise_extraction_error
+    )
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"corrupted docx content"),
+                "corrupted.docx"
+            ),
+            "job_description": "Python Flask Developer"
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 200
+
+    assert (
+        b"Unable to read the uploaded resume."
+        in response.data
+    )
+
+def test_pdf_with_no_readable_text(client, monkeypatch):
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        lambda file: ""
+    )
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"empty pdf content"),
+                "empty.pdf"
+            ),
+            "job_description": "Python Flask Developer"
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 200
+
+    assert (
+        b"No readable text was found in the resume."
+        in response.data
+    )
+
+def test_docx_with_no_readable_text(client, monkeypatch):
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_docx",
+        lambda file: ""
+    )
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"empty docx content"),
+                "empty.docx"
+            ),
+            "job_description": "Python Flask Developer"
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 200
+
+    assert (
+        b"No readable text was found in the resume."
+        in response.data
+    )
+
+def test_whitespace_only_job_description(client):
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"fake pdf content"),
+                "resume.pdf"
+            ),
+            "job_description": "     \n   "
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 200
+
+    assert b"Please enter the job description." in response.data

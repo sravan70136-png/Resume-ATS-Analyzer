@@ -21,8 +21,8 @@ def extract_text_from_pdf(pdf_file):
 
                 page_text = page.extract_text()
 
-                if page_text:
-                    extracted_text.append(page_text)
+                if page_text and page_text.strip():
+                    extracted_text.append(page_text.strip())
 
         return "\n".join(extracted_text).strip()
 

@@ -96,3 +96,51 @@ def test_corrupted_pdf_raises_value_error():
             assert False, "Expected ValueError"
         except ValueError as error:
             assert "Unable to extract text from PDF" in str(error)
+
+def test_pdf_with_blank_page_between_content():
+
+    page_one = MagicMock()
+    page_one.extract_text.return_value = "Python Developer"
+
+    blank_page = MagicMock()
+    blank_page.extract_text.return_value = None
+
+    page_three = MagicMock()
+    page_three.extract_text.return_value = "Flask Developer"
+
+    mock_pdf = MagicMock()
+    mock_pdf.pages = [page_one, blank_page, page_three]
+
+    with patch(
+        "app.parsers.pdf_parser.pdfplumber.open"
+    ) as mock_open:
+
+        mock_open.return_value.__enter__.return_value = mock_pdf
+
+        result = extract_text_from_pdf(MagicMock())
+
+    assert result == "Python Developer\nFlask Developer"
+
+def test_pdf_with_whitespace_only_page():
+
+    page_one = MagicMock()
+    page_one.extract_text.return_value = "Python Developer"
+
+    whitespace_page = MagicMock()
+    whitespace_page.extract_text.return_value = "   \n   "
+
+    page_three = MagicMock()
+    page_three.extract_text.return_value = "Flask Developer"
+
+    mock_pdf = MagicMock()
+    mock_pdf.pages = [page_one, whitespace_page, page_three]
+
+    with patch(
+        "app.parsers.pdf_parser.pdfplumber.open"
+    ) as mock_open:
+
+        mock_open.return_value.__enter__.return_value = mock_pdf
+
+        result = extract_text_from_pdf(MagicMock())
+
+    assert result == "Python Developer\nFlask Developer"
