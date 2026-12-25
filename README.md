@@ -59,36 +59,37 @@ The application extracts resume text, identifies important sections, evaluates r
 - Implements application-level error logging.
 - Provides friendly error messages.
 - Supports recovery after unsuccessful requests.
-
 ## Application Screenshots
 
-### 1. Upload Page
+The following screenshots demonstrate the key features and user interface of the Resume ATS Analyzer application.
 
-The main interface where users upload their resumes and enter a target job description.
+### 1. Resume Upload Page
 
-![Resume ATS Analyzer Upload Page](screenshots/Upload_page.png)
+Users can upload their resumes in PDF or DOCX format and provide a job description for analysis.
+
+![Resume Upload Page](screenshots/Upload_page.png)
 
 ### 2. ATS Score Analysis
 
-Displays the overall ATS-oriented score and its detailed breakdown.
+Displays the overall resume analysis score based on keyword matching, content quality, and formatting analysis.
 
 ![ATS Score Analysis](screenshots/ats_score.png)
 
-### 3. Keyword Analysis — Matched Keywords
+### 3. Keyword Analysis — Job Description and Matched Keywords
 
-Displays keywords identified in the resume that match the job description.
+Identifies important keywords from the job description and highlights the keywords found in the uploaded resume.
 
-![Keyword Analysis 1](screenshots/keyword_analysis1.png)
+![Keyword Analysis](screenshots/keyword_analysis1.png)
 
 ### 4. Keyword Analysis — Missing Keywords
 
-Highlights important keywords from the job description that are missing from the resume.
+Highlights important keywords missing from the resume to help users identify areas for improvement.
 
-![Keyword Analysis 2](screenshots/keyword_analysis2.png)
+![Missing Keyword Analysis](screenshots/keyword_analysis2.png)
 
-### 5. Resume Feedback and Recommendations
+### 5. Resume Improvement Recommendations
 
-Displays resume content quality analysis, ATS formatting analysis, and actionable improvement recommendations.
+Provides actionable recommendations to improve resume content quality and ATS compatibility.
 
 ![Resume Feedback](screenshots/resume_feedback.png)
 
