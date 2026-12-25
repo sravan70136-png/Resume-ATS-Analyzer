@@ -39,11 +39,32 @@ def create_app():
     @app.errorhandler(500)
     def internal_server_error(error):
 
-        current_app.logger.error(
-            "An unexpected internal server error occurred: %s",
-            error
+        # Retrieve the original exception, if available
+        original_exception = getattr(
+            error,
+            "original_exception",
+            None
         )
 
+        if original_exception is not None:
+
+            # Record the exception and its traceback
+            current_app.logger.error(
+                "Unexpected internal server error.",
+                exc_info=(
+                    type(original_exception),
+                    original_exception,
+                    original_exception.__traceback__
+                )
+            )
+
+        else:
+
+            current_app.logger.error(
+                "An unexpected internal server error occurred."
+            )
+
+        # Display a friendly message to the user
         return render_template(
             "upload.html",
             error="An unexpected error occurred. Please try again."

@@ -828,3 +828,180 @@ def test_500_error_handler(client):
         b"An unexpected error occurred. Please try again."
         in response.data
     )
+
+def test_413_error_is_logged(client, caplog):
+
+    oversized_data = "x" * (5 * 1024 * 1024)
+
+    response = client.post(
+        "/",
+        data={
+            "job_description": oversized_data
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 413
+
+    assert any(
+        "exceeded the 5 MB size limit" in record.message
+        for record in caplog.records
+    )
+
+def test_500_error_is_logged(client, caplog):
+
+    def trigger_error():
+        raise RuntimeError("Simulated internal server error")
+
+    app = client.application
+
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+
+    app.add_url_rule(
+        "/test-logging-error",
+        view_func=trigger_error
+    )
+
+    response = client.get("/test-logging-error")
+
+    assert response.status_code == 500
+
+    assert any(
+        "Unexpected internal server error" in record.message
+        for record in caplog.records
+    )
+
+    assert any(
+        record.exc_info is not None
+        for record in caplog.records
+    )
+
+def test_unexpected_content_analysis_error(client, monkeypatch):
+
+    # Mock successful PDF text extraction
+    def mock_extract_text_from_pdf(resume):
+        return """
+        John Doe
+        Python Developer
+
+        EXPERIENCE
+        Developed Python applications using Flask.
+
+        EDUCATION
+        Bachelor of Computer Science
+
+        SKILLS
+        Python, Flask, SQL
+        """
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        mock_extract_text_from_pdf
+    )
+
+    # Simulate an unexpected content analysis failure
+    def mock_analyze_content(extracted_text):
+        raise RuntimeError("Unexpected content analysis failure")
+
+    monkeypatch.setattr(
+        "app.routes.analyze_content",
+        mock_analyze_content
+    )
+
+    # Allow Flask to process the exception through its HTTP 500 handler
+    client.application.config["PROPAGATE_EXCEPTIONS"] = False
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
+            "job_description": "Python developer with Flask experience"
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True
+    )
+
+    assert response.status_code == 500
+
+    assert (
+        b"An unexpected error occurred. Please try again."
+        in response.data
+    )
+
+@pytest.mark.parametrize(
+    "failing_function",
+    [
+        "analyze_section_completeness",
+        "extract_job_keywords",
+        "match_keywords",
+        "analyze_formatting",
+        "calculate_ats_score",
+        "generate_feedback",
+        "generate_resume_summary",
+    ]
+)
+def test_unexpected_analysis_stage_error(
+    client,
+    monkeypatch,
+    failing_function
+):
+
+    # Mock successful PDF text extraction
+    def mock_extract_text_from_pdf(resume):
+        return """
+        John Doe
+        Python Developer
+
+        EXPERIENCE
+        Developed Python applications using Flask.
+
+        EDUCATION
+        Bachelor of Computer Science
+
+        SKILLS
+        Python, Flask, SQL
+        """
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        mock_extract_text_from_pdf
+    )
+
+    # Simulate an unexpected failure at the selected analysis stage
+    def mock_analysis_failure(*args, **kwargs):
+        raise RuntimeError(
+            f"Simulated failure in {failing_function}"
+        )
+
+    monkeypatch.setattr(
+        f"app.routes.{failing_function}",
+        mock_analysis_failure
+    )
+
+    # Allow Flask to handle the exception through its HTTP 500 handler
+    client.application.config["PROPAGATE_EXCEPTIONS"] = False
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"%PDF-1.7\n"),
+                "resume.pdf"
+            ),
+            "job_description": (
+                "Python developer with Flask experience"
+            )
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True
+    )
+
+    assert response.status_code == 500
+
+    assert (
+        b"An unexpected error occurred. Please try again."
+        in response.data
+    )
