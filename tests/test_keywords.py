@@ -158,21 +158,7 @@ def test_skill_synonyms():
     }
 
     assert result["missing_keywords"] == {}
-def test_skill_synonyms():
-    job_keywords = {
-        "postgresql": 1,
-        "javascript": 1
-    }
 
-    resume_text = "Experience with Postgres and JS."
-
-    result = match_keywords(job_keywords, resume_text)
-
-    assert result["matched_keywords"] == {
-        "postgresql": 1,
-        "javascript": 1
-    }
-    assert result["missing_keywords"] == {}
 
 
 def test_multiword_phrase_with_hyphen():
@@ -222,3 +208,51 @@ def test_short_keywords_do_not_use_fuzzy_matching():
 
     assert result["matched_keywords"] == {}
     assert result["missing_keywords"] == {"sql": 1}
+
+def test_java_does_not_match_javascript():
+
+    job_keywords = {"java": 1}
+
+    resume_text = "Experienced in JavaScript development."
+
+    result = match_keywords(job_keywords, resume_text)
+
+    assert result["matched_keywords"] == {}
+    assert result["missing_keywords"] == {"java": 1}
+
+
+def test_sql_does_not_match_sequel():
+
+    job_keywords = {"sql": 1}
+
+    resume_text = "Experienced in sequel databases."
+
+    result = match_keywords(job_keywords, resume_text)
+
+    assert result["matched_keywords"] == {}
+    assert result["missing_keywords"] == {"sql": 1}
+
+
+def test_plural_skill_variation():
+
+    job_keywords = {"pandas": 1}
+
+    resume_text = "Experienced in panda data analysis."
+
+    result = match_keywords(job_keywords, resume_text)
+
+    assert result["matched_keywords"] == {
+        "pandas": 1
+    }
+
+
+def test_keyword_does_not_match_unrelated_word():
+
+    job_keywords = {"python": 1}
+
+    resume_text = "Experienced in typhon programming."
+
+    result = match_keywords(job_keywords, resume_text)
+
+    assert result["matched_keywords"] == {}
+    assert result["missing_keywords"] == {"python": 1}
