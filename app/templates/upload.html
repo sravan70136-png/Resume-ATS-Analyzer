@@ -6,318 +6,626 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Resume ATS Analyzer</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <body>
 
-    <h1>Resume ATS Analyzer</h1>
-    
+<div class="container">
+
+    <!-- ==========================
+         HEADER
+    =========================== -->
+
+    <header class="header">
+
+        <h1>Resume ATS Analyzer</h1>
+
+        <p>
+            Analyze your resume, measure ATS compatibility,
+            and discover opportunities for improvement.
+        </p>
+
+    </header>
+
+
+    <!-- ==========================
+         ALERT MESSAGES
+    =========================== -->
+
     {% if error %}
-        <p style="color: red;">{{ error }}</p>
+
+        <div class="alert alert-error">
+            {{ error }}
+        </div>
+
     {% endif %}
+
 
     {% if success %}
-        <p style="color: green;">{{ success }}</p>
+
+        <div class="alert alert-success">
+            {{ success }}
+        </div>
+
     {% endif %}
 
 
+    <!-- ==========================
+         RESUME UPLOAD FORM
+    =========================== -->
+
+    <div class="card">
+
+        <h2>Upload Your Resume</h2>
+
+        <p class="section-description">
+            Upload your resume and provide the job description
+            to receive a detailed ATS analysis.
+        </p>
+
+        <form action="/" method="POST" enctype="multipart/form-data">
+
+            <div class="form-group">
+
+                <label for="resume">
+                    Select Your Resume (PDF or DOCX)
+                </label>
+
+                <input
+                    type="file"
+                    id="resume"
+                    name="resume"
+                    accept=".pdf,.docx"
+                    required
+                >
+
+            </div>
 
 
-    <p>
-        Analyze your resume against a job description
-        and identify opportunities to improve your ATS compatibility.
-    </p>
+            <div class="form-group">
 
-    <hr>
+                <label for="job_description">
+                    Job Description
+                </label>
 
-    <h2>Upload Your Resume</h2>
+                <textarea
+                    id="job_description"
+                    name="job_description"
+                    rows="12"
+                    placeholder="Paste the job description here..."
+                    required
+                ></textarea>
 
-    <form action="/" method="POST" enctype="multipart/form-data">
+            </div>
 
-        <label for="resume">Select your resume (PDF or DOCX):</label>
-        <br><br>
 
-        <input
-            type="file"
-            id="resume"
-            name="resume"
-            accept=".pdf,.docx"
-            required
-        >
+            <button type="submit">
+                Analyze Resume
+            </button>
 
-        <br><br>
+        </form>
 
-        <label for="job_description">Paste the Job Description:</label>
-        <br><br>
+    </div>
 
-        <textarea
-            id="job_description"
-            name="job_description"
-            rows="12"
-            cols="70"
-            placeholder="Paste the job description here..."
-            required
-        ></textarea>
 
-        <br><br>
-
-        <button type="submit">Analyze Resume</button>
-
-    </form>
-    
+    <!-- ==========================
+         EXTRACTED RESUME TEXT
+    =========================== -->
 
     {% if extracted_text %}
-        <hr>
 
-        <h2>Extracted Resume Text</h2>
+        <div class="card">
 
-        <div>
+            <h2>Extracted Resume Text</h2>
+
             <pre>{{ extracted_text }}</pre>
+
         </div>
+
     {% endif %}
+
+
+    <!-- ==========================
+         DETECTED RESUME SECTIONS
+    =========================== -->
 
     {% if detected_sections %}
 
-    <hr>
+        <div class="card">
 
-    <h2>Detected Resume Sections</h2>
+            <h2>Detected Resume Sections</h2>
 
-    {% for section_name, section_content in detected_sections.items() %}
+            {% for section_name, section_content in detected_sections.items() %}
 
-        <h3>{{ section_name.replace('_', ' ') | title }}</h3>
+                <div class="analysis-item">
 
-        <pre>{{ section_content }}</pre>
+                    <h3>
+                        {{ section_name.replace('_', ' ') | title }}
+                    </h3>
 
-    {% endfor %}
+                    <pre>{{ section_content }}</pre>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
 
     {% endif %}
+
+
+    <!-- ==========================
+         JOB DESCRIPTION KEYWORDS
+    =========================== -->
 
     {% if job_keywords %}
-    <hr>
-    <h2>Job Description Keywords</h2>
 
-    {% for keyword, frequency in job_keywords.items() %}
-        <p>{{ keyword }} — Mentioned {{ frequency }} time(s)</p>
-    {% endfor %}
-{% endif %}
+        <div class="card">
 
+            <h2>Job Description Keywords</h2>
 
-{% if matched_keywords is not none and matched_keywords is defined %}
-    <hr>
-    <h2>Matched Keywords</h2>
+            <p class="section-description">
+                Important keywords identified from the job description.
+            </p>
 
-    {% if matched_keywords %}
-        {% for keyword, frequency in matched_keywords.items() %}
-            <p>✓ {{ keyword }} — {{ frequency }} time(s) in job description</p>
-        {% endfor %}
-    {% else %}
-        <p>No matching keywords were found.</p>
-    {% endif %}
-{% endif %}
+            <div class="keyword-list">
 
+                {% for keyword, frequency in job_keywords.items() %}
 
-{% if missing_keywords is not none and missing_keywords is defined %}
-    <hr>
-    <h2>Missing Keywords</h2>
+                    <span class="keyword">
+                        {{ keyword }} ({{ frequency }})
+                    </span>
 
-    {% if missing_keywords %}
-        {% for keyword, frequency in missing_keywords.items() %}
-            <p>✗ {{ keyword }} — {{ frequency }} time(s) in job description</p>
-        {% endfor %}
-    {% else %}
-        <p>Great! All identified job description keywords were found in your resume.</p>
-    {% endif %}
-{% endif %}
+                {% endfor %}
 
-{% if content_analysis is defined %}
+            </div>
 
-    <hr>
+        </div>
 
-    <h2>Resume Content Quality Analysis</h2>
-
-    <h3>Weak Phrases</h3>
-
-    {% if content_analysis.weak_phrases %}
-        {% for phrase in content_analysis.weak_phrases %}
-            <p>⚠ {{ phrase }}</p>
-        {% endfor %}
-    {% else %}
-        <p>No predefined weak phrases detected.</p>
     {% endif %}
 
 
-    <h3>Bullet Points Without Measurable Results</h3>
+    <!-- ==========================
+         MATCHED KEYWORDS
+    =========================== -->
 
-    {% if content_analysis.missing_metrics %}
-        {% for bullet in content_analysis.missing_metrics %}
-            <p>⚠ {{ bullet }}</p>
-        {% endfor %}
-    {% else %}
-        <p>All detected bullet points contain measurable indicators.</p>
+    {% if matched_keywords is not none and matched_keywords is defined %}
+
+        <div class="card">
+
+            <h2>Matched Keywords</h2>
+
+            {% if matched_keywords %}
+
+                <div class="keyword-list">
+
+                    {% for keyword, frequency in matched_keywords.items() %}
+
+                        <span class="keyword keyword-matched">
+                            ✓ {{ keyword }} ({{ frequency }})
+                        </span>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <p>No matching keywords were found.</p>
+
+            {% endif %}
+
+        </div>
+
     {% endif %}
 
 
-    <h3>Long Bullet Points</h3>
+    <!-- ==========================
+         MISSING KEYWORDS
+    =========================== -->
 
-    {% if content_analysis.long_bullets %}
-        {% for bullet in content_analysis.long_bullets %}
-            <p>⚠ {{ bullet }}</p>
-        {% endfor %}
-    {% else %}
-        <p>No excessively long bullet points detected.</p>
-    {% endif %}
+    {% if missing_keywords is not none and missing_keywords is defined %}
 
+        <div class="card">
 
-    <h3>Repeated Words</h3>
+            <h2>Missing Keywords</h2>
 
-    {% if content_analysis.repeated_words %}
-        {% for word, frequency in content_analysis.repeated_words.items() %}
-            <p>⚠ {{ word }} — {{ frequency }} occurrences</p>
-        {% endfor %}
-    {% else %}
-        <p>No frequently repeated words detected.</p>
-    {% endif %}
+            {% if missing_keywords %}
 
+                <div class="keyword-list">
 
-    <h3>First-Person Pronouns</h3>
+                    {% for keyword, frequency in missing_keywords.items() %}
 
-    {% if content_analysis.first_person_pronouns %}
-        {% for pronoun in content_analysis.first_person_pronouns %}
-            <p>⚠ {{ pronoun }}</p>
-        {% endfor %}
-    {% else %}
-        <p>No first-person pronouns detected.</p>
-    {% endif %}
+                        <span class="keyword keyword-missing">
+                            ✗ {{ keyword }} ({{ frequency }})
+                        </span>
 
-{% endif %}
+                    {% endfor %}
 
-{% if formatting_analysis is defined %}
+                </div>
 
-    <hr>
-
-    <h2>ATS Formatting Analysis</h2>
-
-    <h3>Missing Resume Sections</h3>
-
-    {% if formatting_analysis.missing_sections %}
-        {% for section in formatting_analysis.missing_sections %}
-            <p>⚠ {{ section.replace('_', ' ') | title }}</p>
-        {% endfor %}
-    {% else %}
-        <p>All recognized standard resume sections are present.</p>
-    {% endif %}
-
-
-    <h3>Contact Information</h3>
-
-    {% if formatting_analysis.missing_contact_information %}
-        {% for item in formatting_analysis.missing_contact_information %}
-            <p>⚠ Missing {{ item }}</p>
-        {% endfor %}
-    {% else %}
-        <p>Email and phone number detected.</p>
-    {% endif %}
-
-
-    <h3>Unusual Characters</h3>
-
-    {% if formatting_analysis.unusual_characters %}
-        {% for character in formatting_analysis.unusual_characters %}
-            <p>⚠ {{ character }}</p>
-        {% endfor %}
-    {% else %}
-        <p>No unusual characters detected.</p>
-    {% endif %}
-
-
-    <h3>Resume Length</h3>
-
-    <p>Word Count: {{ formatting_analysis.word_count }}</p>
-
-    <p>{{ formatting_analysis.length_feedback }}</p>
-
-
-    <h3>Heading Structure</h3>
-
-    <p>{{ formatting_analysis.heading_feedback }}</p>
-
-{% endif %}
-
-{% if ats_score is defined %}
-
-    <hr>
-
-    <h2>Overall ATS Compatibility Score</h2>
-
-    <h1>{{ ats_score.overall_score }}%</h1>
-
-    <h3>Score Breakdown</h3>
-
-    <table border="1" cellpadding="10">
-
-        <tr>
-            <th>Category</th>
-            <th>Score</th>
-            <th>Weight</th>
-        </tr>
-
-        {% for category, score in ats_score.category_scores.items() %}
-
-            <tr>
-                <td>
-                    {{ category.replace('_', ' ') | title }}
-                </td>
-
-                <td>{{ score }}%</td>
-
-                <td>
-                    {{ ats_score.scoring_weights[category] }}%
-                </td>
-            </tr>
-
-        {% endfor %}
-
-    </table>
-
-{% endif %}
-
-{% if feedback is defined %}
-
-    <hr>
-
-    <h2>Resume Improvement Recommendations</h2>
-
-    {% if feedback %}
-
-        {% for item in feedback %}
-
-            <div class="feedback-card">
-
-                <h3>{{ item.category }}</h3>
+            {% else %}
 
                 <p>
-                    <strong>Priority:</strong>
-                    {{ item.priority }}
+                    Great! All identified job description keywords
+                    were found in your resume.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- ==========================
+         CONTENT QUALITY ANALYSIS
+    =========================== -->
+
+    {% if content_analysis is defined %}
+
+        <div class="card">
+
+            <h2>Resume Content Quality Analysis</h2>
+
+
+            <div class="analysis-item">
+
+                <h3>Weak Phrases</h3>
+
+                {% if content_analysis.weak_phrases %}
+
+                    {% for phrase in content_analysis.weak_phrases %}
+
+                        <p>⚠ {{ phrase }}</p>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <p>No predefined weak phrases detected.</p>
+
+                {% endif %}
+
+            </div>
+
+
+            <div class="analysis-item">
+
+                <h3>Bullet Points Without Measurable Results</h3>
+
+                {% if content_analysis.missing_metrics %}
+
+                    {% for bullet in content_analysis.missing_metrics %}
+
+                        <p>⚠ {{ bullet }}</p>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <p>
+                        All detected bullet points contain measurable indicators.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
+            <div class="analysis-item">
+
+                <h3>Long Bullet Points</h3>
+
+                {% if content_analysis.long_bullets %}
+
+                    {% for bullet in content_analysis.long_bullets %}
+
+                        <p>⚠ {{ bullet }}</p>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <p>No excessively long bullet points detected.</p>
+
+                {% endif %}
+
+            </div>
+
+
+            <div class="analysis-item">
+
+                <h3>Repeated Words</h3>
+
+                {% if content_analysis.repeated_words %}
+
+                    {% for word, frequency in content_analysis.repeated_words.items() %}
+
+                        <p>⚠ {{ word }} — {{ frequency }} occurrences</p>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <p>No frequently repeated words detected.</p>
+
+                {% endif %}
+
+            </div>
+
+
+            <div class="analysis-item">
+
+                <h3>First-Person Pronouns</h3>
+
+                {% if content_analysis.first_person_pronouns %}
+
+                    {% for pronoun in content_analysis.first_person_pronouns %}
+
+                        <p>⚠ {{ pronoun }}</p>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <p>No first-person pronouns detected.</p>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- ==========================
+         ATS FORMATTING ANALYSIS
+    =========================== -->
+
+    {% if formatting_analysis is defined %}
+
+        <div class="card">
+
+            <h2>ATS Formatting Analysis</h2>
+
+
+            <div class="analysis-item">
+
+                <h3>Missing Resume Sections</h3>
+
+                {% if formatting_analysis.missing_sections %}
+
+                    {% for section in formatting_analysis.missing_sections %}
+
+                        <p>⚠ {{ section.replace('_', ' ') | title }}</p>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <p>
+                        All recognized standard resume sections are present.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
+            <div class="analysis-item">
+
+                <h3>Contact Information</h3>
+
+                {% if formatting_analysis.missing_contact_information %}
+
+                    {% for item in formatting_analysis.missing_contact_information %}
+
+                        <p>⚠ Missing {{ item }}</p>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <p>Email and phone number detected.</p>
+
+                {% endif %}
+
+            </div>
+
+
+            <div class="analysis-item">
+
+                <h3>Unusual Characters</h3>
+
+                {% if formatting_analysis.unusual_characters %}
+
+                    {% for character in formatting_analysis.unusual_characters %}
+
+                        <p>⚠ {{ character }}</p>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <p>No unusual characters detected.</p>
+
+                {% endif %}
+
+            </div>
+
+
+            <div class="analysis-item">
+
+                <h3>Resume Length</h3>
+
+                <p>
+                    Word Count: {{ formatting_analysis.word_count }}
                 </p>
 
                 <p>
-                    {{ item.recommendation }}
+                    {{ formatting_analysis.length_feedback }}
                 </p>
 
             </div>
 
-        {% endfor %}
 
-    {% else %}
+            <div class="analysis-item">
 
-        <p>
-            Great job! No major improvement recommendations
-            were identified by our current analysis.
-        </p>
+                <h3>Heading Structure</h3>
+
+                <p>
+                    {{ formatting_analysis.heading_feedback }}
+                </p>
+
+            </div>
+
+        </div>
 
     {% endif %}
 
-{% endif %}
+
+    <!-- ==========================
+         ATS COMPATIBILITY SCORE
+    =========================== -->
+
+    {% if ats_score is defined %}
+
+        <div class="card">
+
+            <h2>Overall ATS Compatibility Score</h2>
+
+            <div class="score-container">
+
+                <p class="score-label">
+                    Your Resume ATS Compatibility
+                </p>
+
+                <div class="score-value">
+                    {{ ats_score.overall_score }}%
+                </div>
+
+            </div>
+
+
+            <h3>Score Breakdown</h3>
+
+            {% for category, score in ats_score.category_scores.items() %}
+
+                <div class="score-item">
+
+                    <div class="score-item-header">
+
+                        <strong>
+                            {{ category.replace('_', ' ') | title }}
+                        </strong>
+
+                        <span>
+                            {{ score }}%
+                            (Weight: {{ ats_score.scoring_weights[category] }}%)
+                        </span>
+
+                    </div>
+
+
+                    <div class="progress-bar">
+
+                       <div class="progress-fill" data-score="{{ score }}"></div>
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- ==========================
+         FEEDBACK AND RECOMMENDATIONS
+    =========================== -->
+
+    {% if feedback is defined %}
+
+        <div class="card">
+
+            <h2>Resume Improvement Recommendations</h2>
+
+            <p class="section-description">
+                 Actionable suggestions to improve your resume
+                and increase its compatibility with the job description.
+            </p>
+
+
+            {% if feedback %}
+
+                {% for item in feedback %}
+
+                    <div class="feedback-card">
+
+                        <h3>{{ item.category }}</h3>
+
+                        <span class="priority priority-{{ item.priority | lower }}">
+                            Priority: {{ item.priority }}
+                        </span>
+
+                        <p>
+                            {{ item.recommendation }}
+                        </p>
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p>
+                    Great job! No major improvement recommendations
+                    were identified by our current analysis.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- ==========================
+         FOOTER
+    =========================== -->
+
+    <footer style="text-align: center; padding: 25px; color: #64748b;">
+
+        <p>
+            Resume ATS Analyzer | Helping you build better resumes.
+        </p>
+
+    </footer>
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const progressBars = document.querySelectorAll(".progress-fill");
+
+        progressBars.forEach(function (bar) {
+            const score = parseFloat(bar.dataset.score);
+
+            if (!isNaN(score)) {
+                const safeScore = Math.min(100, Math.max(0, score));
+                bar.style.width = safeScore + "%";
+            }
+        });
+    });
+</script>
+
 </body>
 
 </html>

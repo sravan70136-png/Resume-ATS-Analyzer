@@ -1,0 +1,337 @@
+/* =================================
+   Global Styles
+================================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f4f7fb;
+    color: #263445;
+    line-height: 1.6;
+}
+
+.container {
+    width: 90%;
+    max-width: 1200px;
+    margin: 35px auto;
+}
+
+h1, h2, h3 {
+    color: #1e293b;
+}
+
+h2 {
+    margin-bottom: 20px;
+    font-size: 23px;
+}
+
+h3 {
+    margin-bottom: 12px;
+    font-size: 17px;
+}
+
+/* =================================
+   Header
+================================= */
+
+.header {
+    background: #172554;
+    color: white;
+    padding: 30px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+}
+
+.header h1 {
+    color: white;
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+.header p {
+    color: #dbeafe;
+}
+
+/* =================================
+   Cards and Sections
+================================= */
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+}
+
+.section-description {
+    color: #64748b;
+    margin-bottom: 20px;
+}
+
+/* =================================
+   Upload Form
+================================= */
+
+.form-group {
+    margin-bottom: 22px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+input[type="file"],
+textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #f8fafc;
+    font-family: inherit;
+}
+
+textarea {
+    resize: vertical;
+}
+
+input:focus,
+textarea:focus {
+    outline: 2px solid #93c5fd;
+    border-color: #2563eb;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    padding: 13px 25px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+/* =================================
+   Alerts
+================================= */
+
+.alert {
+    padding: 13px;
+    border-radius: 7px;
+    margin-bottom: 20px;
+}
+
+.alert-success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.alert-error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* =================================
+   ATS Score
+================================= */
+
+.score-container {
+    text-align: center;
+    padding: 25px;
+}
+
+.score-value {
+    font-size: 65px;
+    font-weight: bold;
+    color: #2563eb;
+    margin: 15px 0;
+}
+
+.score-label {
+    color: #64748b;
+}
+
+/* =================================
+   Score Breakdown
+================================= */
+
+.score-item {
+    margin: 20px 0;
+}
+
+.score-item-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 12px;
+    background: #e2e8f0;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: #2563eb;
+    border-radius: 20px;
+}
+
+/* =================================
+   Keywords
+================================= */
+
+.keyword-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.keyword {
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 14px;
+}
+
+.keyword-matched {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.keyword-missing {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* =================================
+   Feedback Recommendations
+================================= */
+
+.feedback-card {
+    padding: 18px;
+    border: 1px solid #e2e8f0;
+    border-left: 5px solid #2563eb;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    background: #ffffff;
+}
+
+.priority {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 15px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.priority-high {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.priority-medium {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.priority-low {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+/* =================================
+   Analysis Details
+================================= */
+
+.analysis-item {
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.analysis-item:last-child {
+    border-bottom: none;
+}
+
+pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #f8fafc;
+    padding: 15px;
+    border-radius: 7px;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+th {
+    background: #f1f5f9;
+}
+
+/* =================================
+   Responsive Design
+================================= */
+
+@media (max-width: 768px) {
+
+    .container {
+        width: 95%;
+        margin: 15px auto;
+    }
+
+    .header {
+        padding: 22px;
+    }
+
+    .header h1 {
+        font-size: 24px;
+    }
+
+    .card {
+        padding: 18px;
+    }
+
+    .score-value {
+        font-size: 48px;
+    }
+
+    .score-item-header {
+        font-size: 14px;
+    }
+
+    table {
+        font-size: 13px;
+    }
+
+    th, td {
+        padding: 8px;
+    }
+
+    button {
+        width: 100%;
+    }
+}
