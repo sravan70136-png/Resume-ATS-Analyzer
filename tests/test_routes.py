@@ -278,3 +278,51 @@ def test_ats_score_displayed_in_results(client, monkeypatch):
 
     # Verify percentage symbol is displayed
     assert b"%" in response.data
+
+
+def test_feedback_displayed_in_results(client, monkeypatch):
+
+    resume_text = """
+    Python Developer
+
+    Professional Summary
+    I am responsible for developing applications.
+
+    Skills
+    Python
+    Flask
+
+    Experience
+    - Worked on Python applications.
+    - Helped with software development.
+
+    Education
+    Bachelor's degree in Computer Science.
+    """
+
+    monkeypatch.setattr(
+        "app.routes.extract_text_from_pdf",
+        lambda file: resume_text
+    )
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (BytesIO(b"fake pdf content"), "resume.pdf"),
+            "job_description": "Python Flask SQL AWS Django"
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True
+    )
+
+    assert response.status_code == 200
+
+    assert b"Resume Improvement Recommendations" in response.data
+
+    assert b"Keyword Optimization" in response.data
+
+    assert b"Content Quality" in response.data
+
+    assert b"Achievement Optimization" in response.data
+
+    assert b"Priority:" in response.data

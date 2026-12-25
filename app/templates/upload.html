@@ -281,6 +281,43 @@
 
 {% endif %}
 
+{% if feedback is defined %}
+
+    <hr>
+
+    <h2>Resume Improvement Recommendations</h2>
+
+    {% if feedback %}
+
+        {% for item in feedback %}
+
+            <div class="feedback-card">
+
+                <h3>{{ item.category }}</h3>
+
+                <p>
+                    <strong>Priority:</strong>
+                    {{ item.priority }}
+                </p>
+
+                <p>
+                    {{ item.recommendation }}
+                </p>
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p>
+            Great job! No major improvement recommendations
+            were identified by our current analysis.
+        </p>
+
+    {% endif %}
+
+{% endif %}
 </body>
 
 </html>

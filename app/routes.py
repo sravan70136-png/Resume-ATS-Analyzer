@@ -6,6 +6,7 @@ from app.parsers.docx_parser import extract_text_from_docx
 from app.analyzers.content import analyze_content
 from app.analyzers.formatting import analyze_formatting
 from app.scoring import calculate_ats_score
+from app.feedback import generate_feedback
 
 from app.analyzers.sections import detect_sections
 from app.analyzers.keywords import (
@@ -112,6 +113,13 @@ def home():
             resume_text=extracted_text,
         )
 
+        # Generate actionable resume improvement recommendations
+        feedback = generate_feedback(
+            content_analysis=content_analysis,
+            formatting_analysis=formatting_analysis,
+            missing_keywords=keyword_analysis["missing_keywords"]
+        )
+
         
 
         # Generate a unique result ID
@@ -127,6 +135,7 @@ def home():
             "content_analysis": content_analysis,
             "formatting_analysis": formatting_analysis,
             "ats_score": ats_score,
+            "feedback": feedback,
         }
 
         # Redirect to the results page
@@ -154,6 +163,7 @@ def show_result(result_id):
     content_analysis = result["content_analysis"]
     formatting_analysis = result["formatting_analysis"]
     ats_score = result["ats_score"]
+    feedback = result["feedback"]
 
     return render_template(
         "upload.html",
@@ -165,5 +175,6 @@ def show_result(result_id):
         missing_keywords=missing_keywords,
         content_analysis=content_analysis,
         formatting_analysis=formatting_analysis,
-        ats_score=ats_score
+        ats_score=ats_score,
+        feedback=feedback
     )
