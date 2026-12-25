@@ -17,7 +17,10 @@ from app.scoring import (
     analyze_section_completeness
 )
 
-from app.feedback import generate_feedback
+from app.feedback import (
+    generate_feedback,
+    generate_resume_summary
+)
 
 
 main = Blueprint("main", __name__)
@@ -150,6 +153,15 @@ def home():
             missing_keywords=keyword_analysis["missing_keywords"]
         )
 
+        # Generate resume strengths and areas for improvement
+        resume_summary = generate_resume_summary(
+            matched_keywords=keyword_analysis["matched_keywords"],
+            missing_keywords=keyword_analysis["missing_keywords"],
+            section_analysis=section_analysis,
+            content_analysis=content_analysis,
+            formatting_analysis=formatting_analysis
+        )
+
         # Generate a unique result ID
         result_id = str(uuid4())
 
@@ -165,6 +177,7 @@ def home():
             "formatting_analysis": formatting_analysis,
             "ats_score": ats_score,
             "feedback": feedback,
+            "resume_summary": resume_summary,
             "total_keyword_frequency": total_keyword_frequency,
             "matched_keyword_frequency": matched_keyword_frequency,
             "missing_keyword_frequency": missing_keyword_frequency,
@@ -198,6 +211,7 @@ def show_result(result_id):
     formatting_analysis = result["formatting_analysis"]
     ats_score = result["ats_score"]
     feedback = result["feedback"]
+    resume_summary = result["resume_summary"]
 
     total_keyword_frequency = result["total_keyword_frequency"]
     matched_keyword_frequency = result["matched_keyword_frequency"]
@@ -217,6 +231,7 @@ def show_result(result_id):
         formatting_analysis=formatting_analysis,
         ats_score=ats_score,
         feedback=feedback,
+        resume_summary=resume_summary,
         total_keyword_frequency=total_keyword_frequency,
         matched_keyword_frequency=matched_keyword_frequency,
         missing_keyword_frequency=missing_keyword_frequency,

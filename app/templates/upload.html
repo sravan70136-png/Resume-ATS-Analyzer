@@ -249,6 +249,57 @@
 
     {% endif %}
 
+    <!-- Resume Summary -->
+
+{% if resume_summary is defined %}
+
+<div class="card">
+
+    <h2>Resume Strengths</h2>
+
+    {% if resume_summary.strengths %}
+
+        {% for strength in resume_summary.strengths %}
+
+            <div class="analysis-item">
+                <p>✓ {{ strength }}</p>
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p>No specific strengths were identified by the current analysis.</p>
+
+    {% endif %}
+
+</div>
+
+
+<div class="card">
+
+    <h2>Areas for Improvement</h2>
+
+    {% if resume_summary.areas_for_improvement %}
+
+        {% for item in resume_summary.areas_for_improvement %}
+
+            <div class="analysis-item">
+                <p>⚠ {{ item }}</p>
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p>No major areas for improvement were identified by the current analysis.</p>
+
+    {% endif %}
+
+</div>
+
+{% endif %}
+
 
     <!-- ==========================
          JOB DESCRIPTION KEYWORDS

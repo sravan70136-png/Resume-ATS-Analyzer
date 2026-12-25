@@ -239,3 +239,124 @@ def generate_feedback(
         })
 
     return feedback
+
+def generate_resume_summary(
+    matched_keywords,
+    missing_keywords,
+    section_analysis,
+    content_analysis,
+    formatting_analysis
+):
+    """
+    Generate a summary of resume strengths and areas for improvement.
+
+    Returns:
+        dict: Contains strengths and areas_for_improvement.
+    """
+
+    strengths = []
+    areas_for_improvement = []
+
+    # 1. Keyword analysis
+    if matched_keywords:
+        strengths.append(
+            f"Your resume contains {len(matched_keywords)} "
+            "relevant job description keyword(s)."
+        )
+
+    if missing_keywords:
+        if isinstance(missing_keywords, dict):
+            missing_keyword_list = list(missing_keywords.keys())
+        else:
+            missing_keyword_list = list(missing_keywords)
+
+        areas_for_improvement.append(
+            f"Your resume is missing {len(missing_keyword_list)} "
+            "relevant job description keyword(s)."
+        )
+
+    # 2. Section completeness analysis
+    if section_analysis:
+
+        present_sections = section_analysis.get(
+            "present_sections", []
+        )
+
+        missing_sections = section_analysis.get(
+            "missing_sections", []
+        )
+
+        completion_percentage = section_analysis.get(
+            "completion_percentage", 0
+        )
+
+        if present_sections:
+            strengths.append(
+                f"You have included {len(present_sections)} "
+                "of the required resume sections."
+            )
+
+        if missing_sections:
+            areas_for_improvement.append(
+                "Consider adding these missing sections: "
+                + ", ".join(missing_sections) + "."
+            )
+
+        if completion_percentage == 100:
+            strengths.append(
+                "All required resume sections are present."
+            )
+
+    # 3. Content quality analysis
+    if "weak_phrases" in content_analysis:
+
+        if content_analysis["weak_phrases"]:
+            areas_for_improvement.append(
+                "Replace weak phrases with stronger action verbs."
+            )
+        else:
+            strengths.append(
+                "No predefined weak phrases were detected."
+            )
+
+    if "missing_metrics" in content_analysis:
+
+        if content_analysis["missing_metrics"]:
+            areas_for_improvement.append(
+                "Add measurable results and achievements "
+                "to relevant experience bullet points."
+            )
+        else:
+            strengths.append(
+                "No bullet points lacking measurable indicators "
+                "were detected."
+            )
+
+    if "long_bullets" in content_analysis:
+
+        if content_analysis["long_bullets"]:
+            areas_for_improvement.append(
+                "Shorten lengthy bullet points to improve readability."
+            )
+        else:
+            strengths.append(
+                "No excessively long bullet points were detected."
+            )
+
+    # 4. Formatting analysis
+    if "unusual_characters" in formatting_analysis:
+
+        if formatting_analysis["unusual_characters"]:
+            areas_for_improvement.append(
+                "Review unusual characters that may affect "
+                "ATS readability."
+            )
+        else:
+            strengths.append(
+                "No unusual characters were detected."
+            )
+
+    return {
+        "strengths": strengths,
+        "areas_for_improvement": areas_for_improvement
+    }

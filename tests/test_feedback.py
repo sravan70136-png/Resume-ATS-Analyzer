@@ -1,5 +1,10 @@
 from app.feedback import generate_feedback
 
+from app.feedback import (
+    generate_feedback,
+    generate_resume_summary
+)
+
 
 def test_empty_analysis_returns_empty_feedback():
 
@@ -218,4 +223,114 @@ def test_missing_headings_generate_feedback():
     assert any(
         item["category"] == "Resume Structure"
         for item in feedback
+    )
+
+def test_resume_summary_with_all_strengths():
+
+    summary = generate_resume_summary(
+        matched_keywords={"python": 2, "flask": 1},
+        missing_keywords=[],
+        section_analysis={
+            "present_sections": [
+                "summary",
+                "experience",
+                "education",
+                "skills",
+                "projects",
+                "certifications"
+            ],
+            "missing_sections": [],
+            "completion_percentage": 100.0
+        },
+        content_analysis={
+            "weak_phrases": [],
+            "missing_metrics": [],
+            "long_bullets": []
+        },
+        formatting_analysis={
+            "unusual_characters": []
+        }
+    )
+
+    assert len(summary["strengths"]) > 0
+    assert summary["areas_for_improvement"] == []
+
+
+def test_resume_summary_with_missing_keywords():
+
+    summary = generate_resume_summary(
+        matched_keywords={"python": 2},
+        missing_keywords={"flask": 1, "sql": 2},
+        section_analysis={},
+        content_analysis={},
+        formatting_analysis={}
+    )
+
+    assert len(summary["strengths"]) > 0
+    assert any(
+        "missing 2" in item
+        for item in summary["areas_for_improvement"]
+    )
+
+
+def test_resume_summary_with_missing_sections():
+
+    summary = generate_resume_summary(
+        matched_keywords={},
+        missing_keywords=[],
+        section_analysis={
+            "present_sections": [
+                "summary",
+                "experience"
+            ],
+            "missing_sections": [
+                "education",
+                "skills",
+                "projects",
+                "certifications"
+            ],
+            "completion_percentage": 33.33
+        },
+        content_analysis={},
+        formatting_analysis={}
+    )
+
+    assert any(
+        "education" in item
+        for item in summary["areas_for_improvement"]
+    )
+
+
+def test_resume_summary_with_content_issues():
+
+    summary = generate_resume_summary(
+        matched_keywords={},
+        missing_keywords=[],
+        section_analysis={},
+        content_analysis={
+            "weak_phrases": ["responsible for"],
+            "missing_metrics": ["Developed applications"],
+            "long_bullets": ["Long bullet point"]
+        },
+        formatting_analysis={}
+    )
+
+    assert len(summary["areas_for_improvement"]) == 3
+
+
+def test_resume_summary_with_formatting_issues():
+
+    summary = generate_resume_summary(
+        matched_keywords={},
+        missing_keywords=[],
+        section_analysis={},
+        content_analysis={},
+        formatting_analysis={
+            "unusual_characters": ["★", "✓"]
+        }
+    )
+
+    assert any(
+        "unusual characters" in item
+        for item in summary["areas_for_improvement"]
     )
