@@ -1,67 +1,53 @@
 # Resume ATS Analyzer
 
-A Python-based web application that analyzes resumes against job descriptions and provides ATS-oriented scoring, keyword matching, resume content evaluation, formatting analysis, and actionable improvement recommendations.
+A Python Flask-based web application that analyzes resumes against job descriptions to help users improve their resumes for Applicant Tracking Systems (ATS).
+
+The application evaluates keyword relevance, resume content quality, formatting, and provides actionable recommendations for improvement.
+
+---
 
 ## Overview
 
-Many job applicants struggle to understand whether their resumes effectively communicate their skills and experience in relation to a particular job description.
+Applicant Tracking Systems (ATS) are commonly used by organizations to screen and filter resumes during recruitment.
 
-Resume ATS Analyzer aims to address this problem by allowing users to upload their resumes and compare their content against a target job description.
+Resume ATS Analyzer helps users identify potential gaps between their resumes and job descriptions by providing keyword analysis, content evaluation, formatting analysis, and personalized improvement recommendations.
 
-The application extracts resume text, identifies important sections, evaluates relevant keywords, analyzes resume content and formatting, and generates an overall ATS-oriented score with improvement recommendations.
+---
 
 ## Key Features
 
-### 1. Resume Upload and Text Extraction
-- Supports PDF and DOCX resume formats.
-- Extracts readable text from uploaded documents.
-- Validates file formats and uploaded content.
-- Handles empty, corrupted, and unsupported files.
+- **Resume Upload:** Upload resumes in PDF and DOCX formats.
+- **Text Extraction:** Extract resume content using PDF and DOCX parsing libraries.
+- **Section Detection:** Identify standard resume sections such as Summary, Experience, Education, Skills, Projects, and Certifications.
+- **Keyword Analysis:** Identify important keywords from job descriptions and compare them with resume content.
+- **Content Quality Analysis:** Evaluate resume content and identify weak phrases and areas for improvement.
+- **ATS Formatting Analysis:** Examine resume formatting and identify potential compatibility issues.
+- **Resume Scoring:** Generate an overall analytical score based on multiple evaluation components.
+- **Personalized Feedback:** Provide actionable recommendations to improve resume quality.
+- **Error Handling:** Validate uploaded files and handle unexpected application errors.
+- **Automated Testing:** Maintain application reliability through automated tests using pytest.
 
-### 2. Job Description Analysis
-- Extracts relevant keywords from job descriptions.
-- Identifies important skills and terminology.
-- Compares job description keywords against resume content.
+---
 
-### 3. Keyword Matching
-- Identifies matched and missing keywords.
-- Calculates keyword matching statistics.
-- Helps users identify relevant skills that may be missing from their resumes.
+## Technology Stack
 
-### 4. Resume Section Analysis
-- Detects important resume sections.
-- Evaluates section completeness.
-- Identifies missing or insufficiently represented sections.
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| Flask | Web application framework |
+| pdfplumber | PDF text extraction |
+| python-docx | DOCX text extraction |
+| RapidFuzz | Fuzzy keyword matching |
+| HTML | Application structure |
+| CSS | Application styling |
+| JavaScript | Frontend interactions |
+| pytest | Automated testing |
 
-### 5. Resume Content Quality Analysis
-- Evaluates resume content quality.
-- Identifies weak phrases and potentially ineffective wording.
-- Provides suggestions for improving resume content.
+---
 
-### 6. ATS Formatting Analysis
-- Evaluates extracted resume text for formatting-related concerns.
-- Identifies potential structural and readability issues.
-- Provides formatting improvement suggestions.
-
-### 7. ATS Scoring
-- Generates an overall ATS-oriented score.
-- Provides a detailed scoring breakdown.
-- Helps users understand different aspects of their resume performance.
-
-### 8. Personalized Feedback
-- Generates actionable improvement recommendations.
-- Highlights resume strengths and areas requiring improvement.
-- Provides a resume analysis summary.
-
-### 9. Application Reliability
-- Validates uploaded files and job descriptions.
-- Handles unexpected application errors.
-- Implements application-level error logging.
-- Provides friendly error messages.
-- Supports recovery after unsuccessful requests.
 ## Application Screenshots
 
-The following screenshots demonstrate the key features and user interface of the Resume ATS Analyzer application.
+The following screenshots demonstrate the major features and user interface of Resume ATS Analyzer.
 
 ### 1. Resume Upload Page
 
@@ -71,17 +57,19 @@ Users can upload their resumes in PDF or DOCX format and provide a job descripti
 
 ### 2. ATS Score Analysis
 
-Displays the overall resume analysis score based on keyword matching, content quality, and formatting analysis.
+Displays the overall resume analysis score based on the application's evaluation components.
 
 ![ATS Score Analysis](screenshots/ats_score.png)
 
-### 3. Keyword Analysis — Job Description and Matched Keywords
+### 3. Keyword Analysis — Keyword Matching Statistics
 
-Identifies important keywords from the job description and highlights the keywords found in the uploaded resume.
+Identifies important keywords , matches with the job description keywords and generates a detailed Keyword Matching Statistics
 
-![Keyword Analysis](screenshots/keyword_analysis1.png)
+![Matched Keyword Analysis](screenshots/keyword_analysis1.png)
 
 ### 4. Keyword Analysis — Missing Keywords
+
+Identifies important keywords from the job description and highlights the keywords found in the uploaded resume.
 
 Highlights important keywords missing from the resume to help users identify areas for improvement.
 
@@ -93,24 +81,53 @@ Provides actionable recommendations to improve resume content quality and ATS co
 
 ![Resume Feedback](screenshots/resume_feedback.png)
 
-## Technology Stack
+---
 
-| Technology | Purpose |
-|---|---|
-| Python | Core application logic |
-| Flask | Web application framework |
-| pdfplumber | PDF text extraction |
-| python-docx | DOCX text extraction |
-| RapidFuzz | Fuzzy keyword matching |
-| HTML | Web page structure |
-| CSS | User interface styling |
-| JavaScript | Client-side interactions |
-| pytest | Automated testing |
+## Application Architecture
+
+The application follows a modular structure that separates file parsing, analysis, scoring, feedback generation, and web application functionality.
+
+### Architecture Components
+
+1. **Presentation Layer:** Provides the web interface using HTML, CSS, and JavaScript.
+2. **Application Layer:** Handles user requests, resume uploads, input validation, and application workflows using Flask.
+3. **Parsing Layer:** Extracts text from PDF and DOCX resume files.
+4. **Analysis Layer:** Performs section detection, keyword analysis, content quality analysis, and formatting analysis.
+5. **Scoring Layer:** Combines analysis results to calculate the overall resume score.
+6. **Feedback Layer:** Generates actionable recommendations based on analysis results.
+7. **Testing Layer:** Uses pytest to verify individual components and application functionality.
+
+### Resume Analysis Workflow
+
+1. The user uploads a resume in PDF or DOCX format.
+2. The user provides a job description.
+3. The application validates the uploaded file and input data.
+4. Resume text is extracted using the appropriate parser.
+5. Standard resume sections are identified.
+6. Keywords are extracted from the job description and compared with the resume.
+7. Content quality and formatting are analyzed.
+8. The application calculates the overall analysis score.
+9. Personalized improvement recommendations are generated.
+10. Results are displayed through the web interface.
+
+### Reliability and Error Handling
+
+The application includes:
+
+- File extension and file signature validation.
+- Empty file and missing input validation.
+- File size restrictions.
+- Handling of invalid and corrupted documents.
+- Application-wide HTTP error handlers.
+- Logging for unexpected application errors.
+- Recovery checks to prevent stale analysis results.
+
+---
 
 ## Project Structure
 
 ```text
-Resume ATS Analyzer/
+Resume-ATS-Analyzer/
 │
 ├── app/
 │   ├── analyzers/
@@ -145,113 +162,50 @@ Resume ATS Analyzer/
 │   ├── test_pdf_parser.py
 │   └── test_docx_parser.py
 │
-├── run.py
-└── README.md
+├── screenshots/
+│   ├── Upload_page.png
+│   ├── ats_score.png
+│   ├── keyword_analysis1.png
+│   ├── keyword_analysis2.png
+│   └── resume_feedback.png
+│
+├── .gitignore
+├── requirements.txt
+├── README.md
+└── run.py
 ```
-## Application Architecture
 
-The Resume ATS Analyzer follows a modular Flask application architecture. Different components handle resume parsing, content analysis, keyword matching, ATS scoring, and feedback generation.
+*Note: The virtual environment (`venv/`) is excluded from the GitHub repository.*
 
-### 1. Architecture Overview
-
-The application is organized into the following logical components:
-
-| Component | Responsibility |
-|---|---|
-| Presentation Layer | Provides the web interface using HTML, CSS, and JavaScript. |
-| Application Layer | Handles HTTP requests, file uploads, validation, and application routing through Flask. |
-| Parsing Layer | Extracts readable text from PDF and DOCX resumes. |
-| Analysis Layer | Performs section detection, keyword analysis, content analysis, and formatting analysis. |
-| Scoring Layer | Calculates the overall ATS-oriented score and section completeness. |
-| Feedback Layer | Generates resume summaries, strengths, and improvement recommendations. |
-| Testing Layer | Validates application functionality using pytest. |
-
-### 2. Resume Analysis Workflow
-
-The application processes a resume through the following stages:
-
-1. **Resume Upload:** The user uploads a PDF or DOCX resume and enters a target job description.
-
-2. **Input Validation:** The application validates the file extension, file signature, file size, and job description.
-
-3. **Text Extraction:** The appropriate parser extracts readable text from the uploaded resume.
-
-4. **Section Detection:** The application identifies important resume sections, including experience, education, skills, projects, certifications, and summary.
-
-5. **Keyword Analysis:** Relevant keywords are extracted from the job description and compared against the resume content.
-
-6. **Content Analysis:** The application evaluates resume wording and identifies potentially weak phrases and content improvement opportunities.
-
-7. **Formatting Analysis:** The extracted resume text is evaluated for potential structural and readability concerns.
-
-8. **ATS Scoring:** The scoring module calculates an overall ATS-oriented score using the implemented evaluation criteria.
-
-9. **Feedback Generation:** The feedback module generates a resume summary, highlights strengths, and provides actionable recommendations.
-
-10. **Results Presentation:** The application displays the analysis results through the Flask-powered web interface.
-
-### 3. Error Handling and Reliability
-
-The application incorporates validation and error-handling mechanisms to improve reliability.
-
-These include:
-
-- File type and file signature validation.
-- Empty and corrupted file handling.
-- Job description length validation.
-- Maximum request size enforcement.
-- PDF and DOCX extraction error handling.
-- Application-level HTTP error handlers.
-- Unexpected exception logging.
-- Recovery after unsuccessful analysis requests.
-
-### 4. Testing Approach
-
-The project uses pytest for automated testing.
-
-Tests cover:
-
-- PDF and DOCX text extraction.
-- Resume section detection.
-- Keyword extraction and matching.
-- Resume content analysis.
-- ATS formatting analysis.
-- ATS scoring.
-- Feedback generation.
-- File upload validation.
-- Application routes and HTTP error handling.
-- Application recovery after unexpected failures.
-
-The current development version has **140 passing automated tests**.
+---
 
 ## Installation and Setup
 
 ### Prerequisites
 
-- Python 3.14 or a compatible Python version.
-- pip package manager.
+- Python 3.10 or later.
 - Git.
-- Visual Studio Code or another Python-compatible editor.
+- A code editor such as Visual Studio Code.
 
-### 1. Clone the repository
-
-```bash
-git clone <your-github-repository-url>
-```
-
-### 2. Navigate to the project directory
+### 1. Clone the Repository
 
 ```bash
-cd "Resume ATS Analyzer"
+git clone https://github.com/sravan70136-png/Resume-ATS-Analyzer.git
 ```
 
-### 3. Create a virtual environment
+### 2. Navigate to the Project Directory
+
+```bash
+cd Resume-ATS-Analyzer
+```
+
+### 3. Create a Virtual Environment
 
 ```bash
 python -m venv venv
 ```
 
-### 4. Activate the virtual environment
+### 4. Activate the Virtual Environment
 
 For Windows:
 
@@ -259,15 +213,17 @@ For Windows:
 venv\Scripts\activate
 ```
 
-### 5. Install dependencies
+### 5. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
+---
+
 ## Running the Application
 
-Start the Flask application using:
+Start the Flask development server:
 
 ```bash
 python run.py
@@ -279,43 +235,67 @@ Open your browser and navigate to:
 http://127.0.0.1:5000/
 ```
 
-Upload a PDF or DOCX resume, enter a job description, and submit it to view the analysis results.
+The application will be available locally while the Flask development server is running.
 
-## Running Automated Tests
+---
 
-The project includes automated tests covering application functionality, text extraction, keyword analysis, scoring, feedback generation, validation, and error handling.
+## Running Tests
 
-Run the complete test suite using:
+The project includes an automated test suite using pytest.
+
+To execute all tests:
 
 ```bash
 pytest -v
 ```
 
-The current development version has **140 passing automated tests**.
+### Current Test Status
 
-## Future Enhancements
+**140 tests passing.**
 
-The following enhancements are planned for future versions:
+The automated tests cover:
 
-- Natural Language Processing (NLP) for deeper resume understanding.
-- Semantic similarity using text embeddings.
-- More advanced job-resume relevance analysis.
-- Improved contextual keyword extraction.
-- Machine Learning-based resume evaluation.
-- Additional resume improvement recommendations.
-
-## Important Note
-
-The ATS-oriented score generated by this application is an analytical indicator based on its implemented evaluation criteria. It is not an official score from any applicant tracking system and does not guarantee selection or shortlisting.
-
-## Project Status
-
-**Current Status:** Core application implemented and tested.
-
-**Automated Tests:** 140 passing.
-
-**Future Development:** NLP and Machine Learning enhancements.
+- PDF and DOCX text extraction.
+- Resume section detection.
+- Keyword extraction and matching.
+- Content quality analysis.
+- ATS formatting analysis.
+- Resume scoring.
+- Feedback generation.
+- Flask routes and application integration.
+- Input validation and error handling.
+- Application stability and recovery scenarios.
 
 ---
 
-Developed as a Python-based resume analysis project.
+## Future Enhancements
+
+Potential future improvements include:
+
+- Natural Language Processing (NLP) for more advanced resume understanding.
+- Word and phrase embeddings for contextual keyword matching.
+- Improved semantic similarity between resumes and job descriptions.
+- Machine Learning-based resume evaluation.
+- Additional resume analysis capabilities.
+
+These enhancements are planned for future development.
+
+---
+
+## Important Note
+
+The score generated by Resume ATS Analyzer is an application-specific analytical indicator based on its implemented evaluation methods.
+
+It is not an official ATS score and does not guarantee that a resume will pass any particular company's Applicant Tracking System.
+
+The application is intended to help users identify potential improvements in their resumes.
+
+---
+
+## Project Status
+
+The base version of Resume ATS Analyzer has been implemented, tested, and published on GitHub.
+
+The current version includes resume parsing, keyword analysis, content quality analysis, formatting analysis, scoring, personalized feedback, application-level error handling, and automated testing.
+
+**Repository:** https://github.com/sravan70136-png/Resume-ATS-Analyzer
