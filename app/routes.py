@@ -1,5 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, current_app
 from uuid import uuid4
+import threading
+import time
 import zipfile
 
 from app.parsers.pdf_parser import extract_text_from_pdf
@@ -26,8 +28,13 @@ from app.feedback import (
 
 main = Blueprint("main", __name__)
 
-# Temporary in-memory storage for analysis results
+# Temporary in-memory storage for analysis results.
 results = {}
+results_lock = threading.Lock()
+
+# Results are retained for 15 minutes.
+RESULT_TTL_SECONDS = 15 * 60
+RESULT_CREATED_AT_KEY = "_created_at"
 
 # Maximum allowed job description length
 MAX_JOB_DESCRIPTION_LENGTH = 20000
@@ -42,6 +49,38 @@ REQUIRED_DOCX_ENTRIES = {
     "[Content_Types].xml",
     "word/document.xml",
 }
+
+
+def cleanup_expired_results(current_time=None):
+    """
+    Remove results that have exceeded the configured retention period.
+
+    current_time is optional and exists to make expiration deterministic
+    in tests. The function returns the number of removed results.
+    """
+
+    if current_time is None:
+        current_time = time.time()
+
+    expired_result_ids = []
+
+    with results_lock:
+        for result_id, result in list(results.items()):
+
+            created_at = result.get(RESULT_CREATED_AT_KEY)
+
+            # Remove malformed entries rather than retaining them indefinitely.
+            if not isinstance(created_at, (int, float)):
+                expired_result_ids.append(result_id)
+                continue
+
+            if current_time - created_at >= RESULT_TTL_SECONDS:
+                expired_result_ids.append(result_id)
+
+        for result_id in expired_result_ids:
+            results.pop(result_id, None)
+
+    return len(expired_result_ids)
 
 
 def is_valid_docx_archive(file_stream):
@@ -114,6 +153,9 @@ def is_valid_docx_archive(file_stream):
 
 @main.route("/", methods=["GET", "POST"])
 def home():
+
+    # Clean up expired results on every home-page request.
+    cleanup_expired_results()
 
     if request.method == "POST":
 
@@ -300,8 +342,9 @@ def home():
         # Generate a unique result ID
         result_id = str(uuid4())
 
-        # Temporarily store the analysis results
-        results[result_id] = {
+        # Temporarily store the analysis results with their creation time.
+        result_data = {
+            RESULT_CREATED_AT_KEY: time.time(),
             "extracted_text": extracted_text,
             "detected_sections": detected_sections,
             "section_analysis": section_analysis,
@@ -319,6 +362,9 @@ def home():
             "keyword_matching_percentage": keyword_matching_percentage,
         }
 
+        with results_lock:
+            results[result_id] = result_data
+
         # Redirect to the results page
         return redirect(url_for("main.show_result", result_id=result_id))
 
@@ -328,10 +374,14 @@ def home():
 @main.route("/results/<result_id>")
 def show_result(result_id):
 
-    # Retrieve and remove the temporary result
-    result = results.pop(result_id, None)
+    # Remove expired entries before attempting retrieval.
+    cleanup_expired_results()
 
-    # If the result does not exist, show the clean upload page
+    # Retrieve and remove the temporary result.
+    with results_lock:
+        result = results.pop(result_id, None)
+
+    # If the result does not exist or has expired, show the clean upload page.
     if result is None:
         return render_template("upload.html")
 

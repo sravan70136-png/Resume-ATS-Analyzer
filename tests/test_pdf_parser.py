@@ -1,7 +1,12 @@
-
 from unittest.mock import MagicMock, patch
 
-from app.parsers.pdf_parser import extract_text_from_pdf
+import pytest
+
+from app.parsers.pdf_parser import (
+    MAX_EXTRACTED_TEXT_LENGTH,
+    MAX_PDF_PAGES,
+    extract_text_from_pdf,
+)
 
 
 def test_successful_pdf_extraction():
@@ -91,11 +96,12 @@ def test_corrupted_pdf_raises_value_error():
         side_effect=Exception("Invalid PDF"),
     ):
 
-        try:
+        with pytest.raises(
+            ValueError,
+            match="Unable to extract text from PDF"
+        ):
             extract_text_from_pdf(MagicMock())
-            assert False, "Expected ValueError"
-        except ValueError as error:
-            assert "Unable to extract text from PDF" in str(error)
+
 
 def test_pdf_with_blank_page_between_content():
 
@@ -121,6 +127,7 @@ def test_pdf_with_blank_page_between_content():
 
     assert result == "Python Developer\nFlask Developer"
 
+
 def test_pdf_with_whitespace_only_page():
 
     page_one = MagicMock()
@@ -144,3 +151,84 @@ def test_pdf_with_whitespace_only_page():
         result = extract_text_from_pdf(MagicMock())
 
     assert result == "Python Developer\nFlask Developer"
+
+
+def test_pdf_exceeding_page_limit_raises_value_error():
+
+    mock_pdf = MagicMock()
+    mock_pdf.pages = [MagicMock() for _ in range(MAX_PDF_PAGES + 1)]
+
+    with patch(
+        "app.parsers.pdf_parser.pdfplumber.open"
+    ) as mock_open:
+
+        mock_open.return_value.__enter__.return_value = mock_pdf
+
+        with pytest.raises(
+            ValueError,
+            match=f"more than {MAX_PDF_PAGES} pages"
+        ):
+            extract_text_from_pdf(MagicMock())
+
+
+def test_pdf_at_page_limit_is_processed():
+
+    mock_pages = []
+
+    for _ in range(MAX_PDF_PAGES):
+        page = MagicMock()
+        page.extract_text.return_value = "Resume page"
+        mock_pages.append(page)
+
+    mock_pdf = MagicMock()
+    mock_pdf.pages = mock_pages
+
+    with patch(
+        "app.parsers.pdf_parser.pdfplumber.open"
+    ) as mock_open:
+
+        mock_open.return_value.__enter__.return_value = mock_pdf
+
+        result = extract_text_from_pdf(MagicMock())
+
+    assert result.count("Resume page") == MAX_PDF_PAGES
+
+
+def test_pdf_exceeding_extracted_text_limit_raises_value_error():
+
+    page = MagicMock()
+    page.extract_text.return_value = "A" * (MAX_EXTRACTED_TEXT_LENGTH + 1)
+
+    mock_pdf = MagicMock()
+    mock_pdf.pages = [page]
+
+    with patch(
+        "app.parsers.pdf_parser.pdfplumber.open"
+    ) as mock_open:
+
+        mock_open.return_value.__enter__.return_value = mock_pdf
+
+        with pytest.raises(
+            ValueError,
+            match="maximum allowed limit"
+        ):
+            extract_text_from_pdf(MagicMock())
+
+
+def test_pdf_at_extracted_text_limit_is_processed():
+
+    page = MagicMock()
+    page.extract_text.return_value = "A" * MAX_EXTRACTED_TEXT_LENGTH
+
+    mock_pdf = MagicMock()
+    mock_pdf.pages = [page]
+
+    with patch(
+        "app.parsers.pdf_parser.pdfplumber.open"
+    ) as mock_open:
+
+        mock_open.return_value.__enter__.return_value = mock_pdf
+
+        result = extract_text_from_pdf(MagicMock())
+
+    assert len(result) == MAX_EXTRACTED_TEXT_LENGTH
