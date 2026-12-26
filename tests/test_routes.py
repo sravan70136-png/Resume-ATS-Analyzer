@@ -1,9 +1,47 @@
 from io import BytesIO
+import zipfile
 
 import pytest
 
 from app import create_app
 from app.routes import results
+
+
+def make_docx_file(extra_entry=None, include_document=True):
+    """Create a small DOCX-like ZIP archive for upload validation tests."""
+
+    buffer = BytesIO()
+
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(
+            "[Content_Types].xml",
+            b'<?xml version="1.0" encoding="UTF-8"?>'
+            b'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            b'<Default Extension="xml" ContentType="application/xml"/>'
+            b'</Types>'
+        )
+        archive.writestr(
+            "_rels/.rels",
+            b'<?xml version="1.0" encoding="UTF-8"?>'
+            b'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>'
+        )
+
+        if include_document:
+            archive.writestr(
+                "word/document.xml",
+                b'<?xml version="1.0" encoding="UTF-8"?>'
+                b'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                b'<w:body><w:p><w:r><w:t>Test</w:t></w:r></w:p></w:body>'
+                b'</w:document>'
+            )
+
+        if extra_entry is not None:
+            archive.writestr("word/large-entry.xml", extra_entry)
+
+    buffer.seek(0)
+    return buffer
+
+
 
 
 @pytest.fixture
@@ -104,7 +142,7 @@ def test_successful_docx_upload(client, monkeypatch):
         "/",
         data={
             "resume": (
-                BytesIO(b"PK\x03\x04"),
+                make_docx_file(),
                 "resume.docx"
             ),
             "job_description": "Python Flask SQL AWS"
@@ -301,6 +339,66 @@ def test_empty_uploaded_file(client):
 
     assert response.status_code == 200
     assert b"The uploaded file is empty" in response.data
+
+
+
+
+def test_docx_with_zip_signature_but_invalid_archive(client):
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                BytesIO(b"PK\\x03\\x04not-a-valid-zip"),
+                "invalid.docx"
+            ),
+            "job_description": "Python Developer"
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 200
+    assert b"does not appear to be a valid DOCX" in response.data
+
+
+def test_docx_missing_required_document_entry(client):
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                make_docx_file(include_document=False),
+                "missing-document.docx"
+            ),
+            "job_description": "Python Developer"
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 200
+    assert b"does not appear to be a valid DOCX" in response.data
+
+
+def test_docx_archive_with_oversized_expanded_entry_is_rejected(client):
+
+    # Highly compressible data keeps the uploaded ZIP below the 5 MB
+    # request limit while its expanded entry exceeds the DOCX safety limit.
+    oversized_entry = b"A" * (10 * 1024 * 1024 + 1)
+
+    response = client.post(
+        "/",
+        data={
+            "resume": (
+                make_docx_file(extra_entry=oversized_entry),
+                "oversized-expanded.docx"
+            ),
+            "job_description": "Python Developer"
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 200
+    assert b"does not appear to be a valid DOCX" in response.data
 
 
 # ==========================================
@@ -639,7 +737,7 @@ def test_corrupted_docx_upload(client, monkeypatch):
         "/",
         data={
             "resume": (
-                BytesIO(b"PK\x03\x04"),
+                make_docx_file(),
                 "corrupted.docx"
             ),
             "job_description": "Python Flask Developer"
@@ -697,7 +795,7 @@ def test_docx_with_no_readable_text(client, monkeypatch):
         "/",
         data={
             "resume": (
-                BytesIO(b"PK\x03\x04"),
+                make_docx_file(),
                 "empty.docx"
             ),
             "job_description": "Python Flask Developer"
@@ -757,7 +855,7 @@ def test_unexpected_docx_extraction_error(client, monkeypatch):
         "/",
         data={
             "resume": (
-                BytesIO(b"PK\x03\x04"),
+                make_docx_file(),
                 "resume.docx"
             ),
             "job_description": "Python developer with Flask experience"

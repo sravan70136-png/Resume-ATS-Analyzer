@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, current_app
 from uuid import uuid4
+import zipfile
 
 from app.parsers.pdf_parser import extract_text_from_pdf
 from app.parsers.docx_parser import extract_text_from_docx
@@ -30,6 +31,85 @@ results = {}
 
 # Maximum allowed job description length
 MAX_JOB_DESCRIPTION_LENGTH = 20000
+
+# DOCX archives are ZIP files. These limits protect the application from
+# archives containing an excessive number of entries or expanded content.
+MAX_DOCX_ARCHIVE_ENTRIES = 1000
+MAX_DOCX_ENTRY_SIZE = 10 * 1024 * 1024
+MAX_DOCX_TOTAL_UNCOMPRESSED_SIZE = 25 * 1024 * 1024
+
+REQUIRED_DOCX_ENTRIES = {
+    "[Content_Types].xml",
+    "word/document.xml",
+}
+
+
+def is_valid_docx_archive(file_stream):
+    """
+    Check that an uploaded DOCX is a structurally plausible ZIP archive.
+
+    The function checks the ZIP directory without extracting archive contents.
+    It also applies limits to the number and expanded sizes of archive entries.
+    The stream is reset before returning so the DOCX parser can read it.
+    """
+
+    try:
+        with zipfile.ZipFile(file_stream, "r") as archive:
+
+            entries = archive.infolist()
+
+            if not entries or len(entries) > MAX_DOCX_ARCHIVE_ENTRIES:
+                return False
+
+            entry_names = [entry.filename for entry in entries]
+
+            # Duplicate archive paths can cause ambiguous file interpretation.
+            if len(entry_names) != len(set(entry_names)):
+                return False
+
+            # A DOCX must contain its content types and main document XML.
+            if not REQUIRED_DOCX_ENTRIES.issubset(set(entry_names)):
+                return False
+
+            total_uncompressed_size = 0
+
+            for entry in entries:
+
+                # Encrypted entries and unsupported compression methods are
+                # not expected in standard DOCX files.
+                if entry.flag_bits & 0x1:
+                    return False
+
+                if entry.compress_type not in (
+                    zipfile.ZIP_STORED,
+                    zipfile.ZIP_DEFLATED
+                ):
+                    return False
+
+                if entry.file_size < 0:
+                    return False
+
+                if entry.file_size > MAX_DOCX_ENTRY_SIZE:
+                    return False
+
+                total_uncompressed_size += entry.file_size
+
+                if total_uncompressed_size > MAX_DOCX_TOTAL_UNCOMPRESSED_SIZE:
+                    return False
+
+            return True
+
+    except (
+        zipfile.BadZipFile,
+        OSError,
+        RuntimeError,
+        ValueError,
+        EOFError
+    ):
+        return False
+
+    finally:
+        file_stream.seek(0)
 
 
 @main.route("/", methods=["GET", "POST"])
@@ -67,10 +147,8 @@ def home():
                 error="Invalid file format. Please upload a PDF or DOCX file."
             )
 
-        # Validate that the uploaded file is not empty
+        # Read the file signature and reset the stream.
         file_signature = resume.stream.read(8)
-
-        # Reset the file pointer after reading
         resume.stream.seek(0)
 
         if not file_signature:
@@ -79,8 +157,9 @@ def home():
                 error="The uploaded file is empty. Please select a valid resume."
             )
 
-        # Validate actual file content
+        # Validate the actual file content.
         if file_extension == "pdf":
+
             if not file_signature.startswith(b"%PDF-"):
                 return render_template(
                     "upload.html",
@@ -88,7 +167,16 @@ def home():
                 )
 
         elif file_extension == "docx":
+
             if not file_signature.startswith(b"PK"):
+                return render_template(
+                    "upload.html",
+                    error="The uploaded file does not appear to be a valid DOCX document."
+                )
+
+            # A ZIP signature alone is not sufficient to establish that a
+            # file is a DOCX. Validate the archive structure and size limits.
+            if not is_valid_docx_archive(resume.stream):
                 return render_template(
                     "upload.html",
                     error="The uploaded file does not appear to be a valid DOCX document."
