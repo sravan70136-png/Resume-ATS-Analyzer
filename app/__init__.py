@@ -1,14 +1,64 @@
+import os
+
 from flask import Flask, render_template, current_app
 
 from app.routes import main
 
 
-def create_app():
+def create_app(config_name=None):
 
     app = Flask(__name__)
 
-    # Maximum allowed request size: 5 MB
+    # Determine the application environment
+    config_name = (
+        config_name
+        or os.environ.get("APP_ENV", "development")
+    ).lower()
+
+    # Common application configuration
     app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+
+    # Development configuration
+    if config_name == "development":
+
+        app.config["DEBUG"] = True
+        app.config["TESTING"] = False
+        app.config["SECRET_KEY"] = os.environ.get(
+            "SECRET_KEY",
+            "development-only-secret-key"
+        )
+
+    # Testing configuration
+    elif config_name == "testing":
+
+        app.config["DEBUG"] = False
+        app.config["TESTING"] = True
+        app.config["SECRET_KEY"] = os.environ.get(
+            "SECRET_KEY",
+            "testing-only-secret-key"
+        )
+
+    # Production configuration
+    elif config_name == "production":
+
+        app.config["DEBUG"] = False
+        app.config["TESTING"] = False
+
+        secret_key = os.environ.get("SECRET_KEY")
+
+        if not secret_key:
+            raise RuntimeError(
+                "SECRET_KEY environment variable must be configured "
+                "in production."
+            )
+
+        app.config["SECRET_KEY"] = secret_key
+
+    else:
+
+        raise ValueError(
+            f"Invalid application environment: {config_name}"
+        )
 
     # Register the main application blueprint
     app.register_blueprint(main)
@@ -39,7 +89,6 @@ def create_app():
     @app.errorhandler(500)
     def internal_server_error(error):
 
-        # Retrieve the original exception, if available
         original_exception = getattr(
             error,
             "original_exception",
@@ -48,7 +97,6 @@ def create_app():
 
         if original_exception is not None:
 
-            # Record the exception and its traceback
             current_app.logger.error(
                 "Unexpected internal server error.",
                 exc_info=(
@@ -64,7 +112,6 @@ def create_app():
                 "An unexpected internal server error occurred."
             )
 
-        # Display a friendly message to the user
         return render_template(
             "upload.html",
             error="An unexpected error occurred. Please try again."
