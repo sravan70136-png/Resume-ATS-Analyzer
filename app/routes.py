@@ -32,8 +32,9 @@ main = Blueprint("main", __name__)
 results = {}
 results_lock = threading.Lock()
 
-# Results are retained for 15 minutes.
+# Results are retained for 15 minutes, with a maximum of 50 stored results.
 RESULT_TTL_SECONDS = 15 * 60
+MAX_STORED_RESULTS = 50
 RESULT_CREATED_AT_KEY = "_created_at"
 
 # Maximum allowed job description length
@@ -51,6 +52,30 @@ REQUIRED_DOCX_ENTRIES = {
 }
 
 
+def _cleanup_expired_results_locked(current_time):
+    """
+    Remove expired or malformed results while results_lock is already held.
+    Returns the number of removed results.
+    """
+
+    expired_result_ids = []
+
+    for result_id, result in list(results.items()):
+        created_at = result.get(RESULT_CREATED_AT_KEY)
+
+        if (
+            not isinstance(created_at, (int, float))
+            or isinstance(created_at, bool)
+            or current_time - created_at >= RESULT_TTL_SECONDS
+        ):
+            expired_result_ids.append(result_id)
+
+    for result_id in expired_result_ids:
+        results.pop(result_id, None)
+
+    return len(expired_result_ids)
+
+
 def cleanup_expired_results(current_time=None):
     """
     Remove results that have exceeded the configured retention period.
@@ -62,25 +87,48 @@ def cleanup_expired_results(current_time=None):
     if current_time is None:
         current_time = time.time()
 
-    expired_result_ids = []
+    with results_lock:
+        return _cleanup_expired_results_locked(current_time)
+
+
+def store_result(result_id, result_data, current_time=None):
+    """
+    Store a result while enforcing expiration and the maximum cache size.
+
+    Expired or malformed entries are removed first. If the cache is still
+    full, the oldest remaining result is evicted before the new result is
+    inserted. All changes are performed under the storage lock.
+    """
+
+    if current_time is None:
+        current_time = time.time()
 
     with results_lock:
-        for result_id, result in list(results.items()):
+        _cleanup_expired_results_locked(current_time)
 
-            created_at = result.get(RESULT_CREATED_AT_KEY)
+        # Keep the cache within its configured limit, including if it was
+        # already over capacity before this function was called.
+        while len(results) >= MAX_STORED_RESULTS:
+            oldest_result_id = min(
+                results,
+                key=lambda stored_id: (
+                    results[stored_id].get(RESULT_CREATED_AT_KEY)
+                    if isinstance(
+                        results[stored_id].get(RESULT_CREATED_AT_KEY),
+                        (int, float)
+                    )
+                    and not isinstance(
+                        results[stored_id].get(RESULT_CREATED_AT_KEY),
+                        bool
+                    )
+                    else float("-inf"),
+                    str(stored_id)
+                )
+            )
+            results.pop(oldest_result_id, None)
 
-            # Remove malformed entries rather than retaining them indefinitely.
-            if not isinstance(created_at, (int, float)):
-                expired_result_ids.append(result_id)
-                continue
-
-            if current_time - created_at >= RESULT_TTL_SECONDS:
-                expired_result_ids.append(result_id)
-
-        for result_id in expired_result_ids:
-            results.pop(result_id, None)
-
-    return len(expired_result_ids)
+        result_data[RESULT_CREATED_AT_KEY] = current_time
+        results[result_id] = result_data
 
 
 def is_valid_docx_archive(file_stream):
@@ -342,9 +390,8 @@ def home():
         # Generate a unique result ID
         result_id = str(uuid4())
 
-        # Temporarily store the analysis results with their creation time.
+        # Temporarily store the analysis results.
         result_data = {
-            RESULT_CREATED_AT_KEY: time.time(),
             "extracted_text": extracted_text,
             "detected_sections": detected_sections,
             "section_analysis": section_analysis,
@@ -362,8 +409,7 @@ def home():
             "keyword_matching_percentage": keyword_matching_percentage,
         }
 
-        with results_lock:
-            results[result_id] = result_data
+        store_result(result_id, result_data)
 
         # Redirect to the results page
         return redirect(url_for("main.show_result", result_id=result_id))
